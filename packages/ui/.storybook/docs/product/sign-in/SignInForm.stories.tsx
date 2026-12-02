@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { FormField, Input, SignInForm, type SignInFormProps } from "../../../../src";
+import {
+  FormField,
+  Input,
+  plSignInFormText,
+  SignInForm,
+  type SignInFormProps,
+} from "../../../../src";
 import { withDocFrame } from "../../../blocks/DocFrame";
 import { answer, messages, never, offline, validateSignIn } from "../../../blocks/fake-api";
 import { DoDont, Narrow } from "../../../blocks/Primitives";
@@ -120,15 +126,7 @@ export const Narrow320: Story = {
 export const Polish: Story = {
   args: {
     signUpHref: "/sign-up",
-    text: {
-      email: "E-mail",
-      password: "Hasło",
-      showPassword: "Pokaż hasło",
-      submit: "Zaloguj się",
-      submitting: "Logowanie…",
-      signUp: "Załóż konto",
-      unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
-    },
+    text: plSignInFormText,
   },
 };
 

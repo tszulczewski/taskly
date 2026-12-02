@@ -9,7 +9,17 @@ export interface ThemeToggleText {
   light: string;
 }
 
-const defaultText: ThemeToggleText = { label: "Theme", dark: "Dark", light: "Light" };
+export const defaultThemeToggleText: ThemeToggleText = {
+  label: "Theme",
+  dark: "Dark",
+  light: "Light",
+};
+
+export const plThemeToggleText: ThemeToggleText = {
+  label: "Motyw",
+  dark: "Ciemny",
+  light: "Jasny",
+};
 
 export interface ThemeToggleProps {
   value: Theme;
@@ -23,7 +33,7 @@ export interface ThemeToggleProps {
  * words stay as the segments' names (R02.11: the top bar narrows to the name and icons).
  */
 export function ThemeToggle({ value, onValueChange, text }: ThemeToggleProps) {
-  const t = { ...defaultText, ...text };
+  const t = { ...defaultThemeToggleText, ...text };
   return (
     <RadioGroup
       aria-label={t.label}

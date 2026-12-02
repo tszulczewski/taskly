@@ -46,6 +46,8 @@ export {
   type SignInFormProps,
   type SignInFormText,
   type SignInValues,
+  defaultSignInFormText,
+  plSignInFormText,
 } from "./product/sign-in/sign-in-form";
 export {
   SignUpForm,
@@ -53,19 +55,31 @@ export {
   type SignUpFormProps,
   type SignUpFormText,
   type SignUpValues,
+  defaultSignUpFormText,
+  plSignUpFormText,
 } from "./product/sign-in/sign-up-form";
-export { SignUpClosed, type SignUpClosedProps } from "./product/sign-in/sign-up-closed";
+export {
+  SignUpClosed,
+  type SignUpClosedProps,
+  type SignUpClosedText,
+  defaultSignUpClosedText,
+  plSignUpClosedText,
+} from "./product/sign-in/sign-up-closed";
 export {
   ThemeToggle,
   type Theme,
   type ThemeToggleProps,
   type ThemeToggleText,
+  defaultThemeToggleText,
+  plThemeToggleText,
 } from "./product/shell/theme-toggle";
 export {
   AppHeader,
   type AppHeaderProps,
   type AppHeaderText,
   type SignOutOtherDevicesResult,
+  defaultAppHeaderText,
+  plAppHeaderText,
 } from "./product/shell/app-header";
 export { AppShell, type AppShellProps } from "./product/shell/app-shell";
 export type {
@@ -77,7 +91,7 @@ export type {
   TaskItem,
   TaskSubmit,
 } from "./product/tasks/types";
-export { defaultTaskText, type TaskText } from "./product/tasks/text";
+export { defaultTaskText, plTaskText, type TaskText } from "./product/tasks/text";
 export { EstimateRange, type EstimateRangeProps } from "./product/tasks/estimate-range";
 export {
   QuickAdd,
@@ -109,7 +123,7 @@ export {
   type SortableText,
 } from "./product/tasks/sortable";
 export { placeColors, type Place, type PlaceColor } from "./product/places/types";
-export { defaultPlaceText, type PlaceText } from "./product/places/text";
+export { defaultPlaceText, plPlaceText, type PlaceText } from "./product/places/text";
 export { PlaceTag, type PlaceTagProps } from "./product/places/place-tag";
 export { PlaceColorPicker, type PlaceColorPickerProps } from "./product/places/place-color-picker";
 export {
@@ -126,7 +140,7 @@ export {
   CompleteTaskDialog,
   type CompleteTaskDialogProps,
 } from "./product/tasks/complete-task-dialog";
-export { defaultExpensesText, type ExpensesText } from "./product/expenses/text";
+export { defaultExpensesText, plExpensesText, type ExpensesText } from "./product/expenses/text";
 export {
   UnestimatedTasks,
   type EstimateField,
@@ -135,3 +149,5 @@ export {
   type UnestimatedTasksProps,
 } from "./product/expenses/unestimated-tasks";
 export { FutureExpenses, type FutureExpensesProps } from "./product/expenses/future-expenses";
+export { uiText, type Locale, type UiText } from "./locale";
+export { polishCount, polishPlural, type PolishForms } from "./lib/polish-plural";

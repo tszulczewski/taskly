@@ -21,7 +21,7 @@ export interface SignInFormText {
   unexpectedError: string;
 }
 
-const defaultText: SignInFormText = {
+export const defaultSignInFormText: SignInFormText = {
   email: "Email",
   password: "Password",
   showPassword: "Show password",
@@ -29,6 +29,16 @@ const defaultText: SignInFormText = {
   submitting: "Signing in…",
   signUp: "Create an account",
   unexpectedError: "Something went wrong. Try again.",
+};
+
+export const plSignInFormText: SignInFormText = {
+  email: "E-mail",
+  password: "Hasło",
+  showPassword: "Pokaż hasło",
+  submit: "Zaloguj się",
+  submitting: "Logowanie…",
+  signUp: "Załóż konto",
+  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
 };
 
 export interface SignInFormProps {
@@ -43,7 +53,7 @@ export interface SignInFormProps {
 
 /** Email and password, "Sign in", and "Create an account" while sign-up is open (sign-in spec). */
 export function SignInForm({ validate, onSubmit, signUpHref, text }: SignInFormProps) {
-  const t = { ...defaultText, ...text };
+  const t = { ...defaultSignInFormText, ...text };
   const form = useForm<SignInField>({
     initialValues: { email: "", password: "" },
     validate,

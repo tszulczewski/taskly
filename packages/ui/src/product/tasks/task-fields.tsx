@@ -33,6 +33,15 @@ export const defaultTaskFieldsText: TaskFieldsText = {
   optional: "(optional)",
 };
 
+export const plTaskFieldsText: TaskFieldsText = {
+  description: "Opis",
+  estimate: "Szacunek",
+  amount: "Kwota",
+  upTo: "do",
+  currency: "zł",
+  optional: "(opcjonalnie)",
+};
+
 type TaskFormState = ReturnType<typeof useForm<TaskField>>;
 
 /**

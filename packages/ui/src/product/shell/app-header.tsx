@@ -4,7 +4,13 @@ import { useLayoutEffect, useState } from "react";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../../components/ui/menu";
-import { ThemeToggle, type Theme, type ThemeToggleText } from "./theme-toggle";
+import {
+  defaultThemeToggleText,
+  plThemeToggleText,
+  ThemeToggle,
+  type Theme,
+  type ThemeToggleText,
+} from "./theme-toggle";
 
 export interface AppHeaderText extends ThemeToggleText {
   appName: string;
@@ -15,13 +21,24 @@ export interface AppHeaderText extends ThemeToggleText {
   signOutOtherDevicesFailed: string;
 }
 
-const defaultText: Omit<AppHeaderText, keyof ThemeToggleText> = {
+export const defaultAppHeaderText: AppHeaderText = {
+  ...defaultThemeToggleText,
   appName: "Taskly",
   signOut: "Sign out",
   signOutThisDevice: "Sign out of this device",
   signOutOtherDevices: "Sign out of other devices",
   signOutFailed: "Could not sign out. Try again.",
   signOutOtherDevicesFailed: "Could not sign out other devices. Try again.",
+};
+
+export const plAppHeaderText: AppHeaderText = {
+  ...plThemeToggleText,
+  appName: "Taskly",
+  signOut: "Wyloguj się",
+  signOutThisDevice: "Wyloguj się na tym urządzeniu",
+  signOutOtherDevices: "Wyloguj się na innych urządzeniach",
+  signOutFailed: "Nie udało się wylogować. Spróbuj ponownie.",
+  signOutOtherDevicesFailed: "Nie udało się wylogować innych urządzeń. Spróbuj ponownie.",
 };
 
 type Failure = "signOutFailed" | "signOutOtherDevicesFailed";
@@ -62,7 +79,7 @@ export function AppHeader({
   onSignOutOtherDevices,
   text,
 }: AppHeaderProps) {
-  const t = { ...defaultText, ...text };
+  const t = { ...defaultAppHeaderText, ...text };
   const [pending, setPending] = useState(false);
   const [open, setOpen] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
