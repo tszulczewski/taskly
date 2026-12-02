@@ -24,6 +24,8 @@ function view(title: string, extra: Partial<TaskView> = {}): TaskView {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
     unestimatedSubtasks: 0,
     subtasks: [],
@@ -642,6 +644,8 @@ describe("TaskListScreen subtasks", () => {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
   });
   const range = (min: number, max = min) => ({ minGrosze: min * 100, maxGrosze: max * 100 });
@@ -1098,6 +1102,8 @@ describe("TaskListScreen completion", () => {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
   };
   const bath = view("Bathroom", { position: "a2", subtasks: [plaster] });
@@ -1295,6 +1301,8 @@ describe("TaskListScreen markers (#18)", () => {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
   };
   const bath = view("Bathroom", { position: "a2", subtasks: [grout] });
@@ -1432,6 +1440,8 @@ describe("TaskListScreen reorder (#17)", () => {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
   };
   const prime: SubtaskView = { ...grout, id: crypto.randomUUID(), title: "Prime", position: "a1" };

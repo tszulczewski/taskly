@@ -36,6 +36,8 @@ function view(title: string, extra: Partial<TaskView> = {}): TaskView {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
     unestimatedSubtasks: 0,
     subtasks: [],

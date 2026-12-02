@@ -20,6 +20,8 @@ const view: TaskView = {
   important: false,
   urgent: false,
   places: [],
+  pendingPurchases: [],
+  requiresPurchase: false,
   position: "a0",
   unestimatedSubtasks: 0,
   subtasks: [
@@ -32,6 +34,8 @@ const view: TaskView = {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     },
   ],

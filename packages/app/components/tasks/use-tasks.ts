@@ -187,6 +187,8 @@ export function useCreateTask(listId: string) {
         ),
         // Unknown until the server answers; pending rows are never sent or completed.
         position: "",
+        pendingPurchases: [],
+        requiresPurchase: false,
       };
       queryClient.setQueryData<TaskView[]>(
         queryKey,

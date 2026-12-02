@@ -20,6 +20,7 @@ const item = (title: string, extra: Partial<ShoppingItemView> = {}): ShoppingIte
   bought: false,
   boughtAt: null,
   position: "a0",
+  link: null,
   ...extra,
 });
 

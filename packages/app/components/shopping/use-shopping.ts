@@ -84,7 +84,14 @@ export function useAddShoppingItem() {
       await queryClient.cancelQueries({ queryKey: queryKeys.shopping() });
       pendingCount += 1;
       const tempId = `${PENDING_PREFIX}${pendingCount}`;
-      const temporary = { id: tempId, title, bought: false, boughtAt: null, position: "" };
+      const temporary = {
+        id: tempId,
+        title,
+        bought: false,
+        boughtAt: null,
+        position: "",
+        link: null,
+      };
       updateList(queryClient, (list) => withItem(list, temporary));
       return { tempId };
     },

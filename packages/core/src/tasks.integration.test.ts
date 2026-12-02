@@ -101,6 +101,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: expect.any(String),
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -299,6 +301,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -373,6 +377,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 1,
         subtasks: [
@@ -385,6 +391,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: expect.any(String),
           },
           {
@@ -396,6 +404,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: expect.any(String),
           },
         ],
@@ -451,6 +461,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: true,
         urgent: true,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
       });
       expect(view).toEqual(expect.objectContaining({ important: false, urgent: false }));
       expect(await markersOf(listId)).toEqual({ Tiles: [false, false] });
@@ -502,6 +514,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           subtasks: [
             expect.objectContaining({ id: sub.id, important: true, urgent: false }),
             expect.objectContaining({ id: other.id, important: false, urgent: false }),
@@ -516,6 +530,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
           important: false,
           urgent: true,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           subtasks: [
             expect.objectContaining({ id: sub.id, important: true, urgent: false }),
             expect.objectContaining({ id: other.id, important: false, urgent: false }),
@@ -896,6 +912,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 0,
         subtasks: [
@@ -908,6 +926,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: expect.any(String),
           },
         ],
@@ -961,6 +981,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 0,
         subtasks: [],

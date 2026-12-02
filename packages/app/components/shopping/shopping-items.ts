@@ -56,6 +56,7 @@ export function toRows(
     id: item.id,
     title: item.title,
     bought: item.bought,
+    link: item.link?.title ?? null,
     pending: isPending(item.id) || deleting.has(item.id),
     ...(rowError?.id === item.id && { error: rowError.text }),
   }));

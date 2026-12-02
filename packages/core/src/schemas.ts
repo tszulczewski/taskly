@@ -120,6 +120,11 @@ export const LIST_CHANGED_MESSAGE = "The list changed. Try again.";
 
 // Response shapes: no defaults (a missing field fails), and unknown fields are accepted (stripped)
 // so an older client keeps working against a newer server.
+
+/** An unbought shopping item linked to a task or subtask (spec E04, Phase 2). */
+export const purchaseSchema = z.object({ id: z.uuid(), title: z.string().min(1).max(TITLE_MAX) });
+export type Purchase = z.infer<typeof purchaseSchema>;
+
 export const subtaskViewSchema = z.object({
   id: z.uuid(),
   title: z.string().min(1).max(TITLE_MAX),
@@ -139,6 +144,13 @@ export const subtaskViewSchema = z.object({
    * ASCII keys equals `COLLATE "C"`), never sent back.
    */
   position: z.string(),
+  /** The row's own unbought purchases, oldest first (spec E04). */
+  pendingPurchases: z.array(purchaseSchema),
+  /**
+   * "Requires purchase": an open row with a pending purchase, or an open task whose open subtask
+   * has one. Computed in core (spec E04).
+   */
+  requiresPurchase: z.boolean(),
 });
 export type SubtaskView = z.infer<typeof subtaskViewSchema>;
 
@@ -201,6 +213,11 @@ export const shoppingItemViewSchema = z.object({
   boughtAt: z.iso.datetime({ offset: true }).nullable(),
   /** The stored fractional key: opaque to the client, only compared bytewise. */
   position: z.string(),
+  /**
+   * The task or subtask it is for (spec E04, Phase 2); null when it has none, or when the reader
+   * is not a member of that task's list, so its title never leaks (A3).
+   */
+  link: z.object({ taskId: z.uuid(), title: z.string().min(1).max(TITLE_MAX) }).nullable(),
 });
 export type ShoppingItemView = z.infer<typeof shoppingItemViewSchema>;
 

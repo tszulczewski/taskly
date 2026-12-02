@@ -60,19 +60,36 @@ const pgError = (code: string) =>
     detail: "Key (list_id, position)=(…, a0) already exists.",
   });
 
-const columns = '"id", "title", "checked", "checked_at", "position"';
-const openRow = [itemId, "Klej", false, null, "a0"];
-const boughtRow = [otherId, "Fuga", true, boughtAt, "a1"];
-const openView = { id: itemId, title: "Klej", bought: false, boughtAt: null, position: "a0" };
-const boughtView = { id: otherId, title: "Fuga", bought: true, boughtAt, position: "a1" };
+/** The item's columns; the linked task's title is read only for a member of its list (`$n` = user). */
+const columns = (n: number) =>
+  `"id", "title", "checked", "checked_at", "position", "task_id", (select "link_task"."title" from "tasks" "link_task" where "link_task"."id" = "shopping_items"."task_id" and exists (select 1 from "list_members" "link_member" where "link_member"."list_id" = "link_task"."list_id" and "link_member"."user_id" = $${n}))`;
+const taskId = "22222222-2222-4222-8222-222222222222";
+const openRow = [itemId, "Klej", false, null, "a0", null, null];
+const boughtRow = [otherId, "Fuga", true, boughtAt, "a1", null, null];
+const openView = {
+  id: itemId,
+  title: "Klej",
+  bought: false,
+  boughtAt: null,
+  position: "a0",
+  link: null,
+};
+const boughtView = {
+  id: otherId,
+  title: "Fuga",
+  bought: true,
+  boughtAt,
+  position: "a1",
+  link: null,
+};
 
 const readListId = {
   sql: 'select "list_id" from "shopping_items" where "shopping_items"."id" = $1',
   params: [itemId],
 };
 const lockItem = {
-  sql: `select ${columns} from "shopping_items" where "shopping_items"."id" = $1 for update`,
-  params: [itemId],
+  sql: `select ${columns(1)} from "shopping_items" where "shopping_items"."id" = $2 for update`,
+  params: [userId, itemId],
 };
 
 beforeEach(() => {
@@ -88,8 +105,8 @@ describe("listShoppingItems", () => {
       "begin",
       "requireRole read",
       {
-        sql: `select ${columns} from "shopping_items" where "shopping_items"."list_id" = $1 order by "shopping_items"."checked_at" desc, "shopping_items"."position" COLLATE "C", "shopping_items"."id" asc`,
-        params: [listId],
+        sql: `select ${columns(1)} from "shopping_items" where "shopping_items"."list_id" = $2 order by "shopping_items"."checked_at" desc, "shopping_items"."position" COLLATE "C", "shopping_items"."id" asc`,
+        params: [userId, listId],
       },
       "commit",
     ]);
@@ -106,15 +123,26 @@ describe("listShoppingItems", () => {
   });
 });
 
+describe("an item's link (spec E04, Phase 2)", () => {
+  it("names the task only when the reader can see it", async () => {
+    const { db } = fakeDb([
+      [itemId, "Klej", false, null, "a0", taskId, "Płytki"],
+      [otherId, "Fuga", false, null, "a1", taskId, null],
+    ]);
+    const { open } = await listShoppingItems(db, userId, listId);
+    expect(open.map((item) => item.link)).toEqual([{ taskId, title: "Płytki" }, null]);
+  });
+});
+
 describe("addShoppingItem", () => {
   const firstKey = {
     sql: 'select "position" from "shopping_items" where "shopping_items"."list_id" = $1 order by "shopping_items"."position" COLLATE "C" limit $2',
     params: [listId, 1],
   };
-  const insertSql = `insert into "shopping_items" ("id", "list_id", "title", "task_id", "checked", "checked_at", "position", "created_at") values (default, $1, $2, default, default, default, $3, default) returning ${columns}`;
+  const insertSql = `insert into "shopping_items" ("id", "list_id", "title", "task_id", "checked", "checked_at", "position", "created_at") values (default, $1, $2, default, default, default, $3, default) returning ${columns(4)}`;
 
   it("inserts the trimmed text above the first item, as a writer", async () => {
-    const { db, log } = fakeDb([["a0"]], [[itemId, "Klej", false, null, "Zz"]]);
+    const { db, log } = fakeDb([["a0"]], [[itemId, "Klej", false, null, "Zz", null, null]]);
     expect(await addShoppingItem(db, userId, listId, { title: " Klej ", position: "x" })).toEqual({
       ...openView,
       position: "Zz",
@@ -123,7 +151,7 @@ describe("addShoppingItem", () => {
       "begin",
       "requireRole write",
       firstKey,
-      { sql: insertSql, params: [listId, "Klej", "Zz"] },
+      { sql: insertSql, params: [listId, "Klej", "Zz", userId] },
       "commit",
     ]);
   });
@@ -131,7 +159,7 @@ describe("addShoppingItem", () => {
   it("starts an empty list at the middle key", async () => {
     const { db, log } = fakeDb([], [openRow]);
     await addShoppingItem(db, userId, listId, { title: "Klej" });
-    expect(log[3]).toEqual({ sql: insertSql, params: [listId, "Klej", "a0"] });
+    expect(log[3]).toEqual({ sql: insertSql, params: [listId, "Klej", "a0", userId] });
   });
 
   it("refuses a blank text before any query", async () => {
@@ -174,13 +202,19 @@ describe("addShoppingItem", () => {
 });
 
 describe("updateShoppingItem", () => {
-  const updateSql = (set: string) =>
-    `update "shopping_items" set ${set} where "shopping_items"."id" = $${set.split("$").length} returning ${columns}`;
+  const updateSql = (set: string) => {
+    const n = set.split("$").length;
+    return `update "shopping_items" set ${set} where "shopping_items"."id" = $${n} returning ${columns(n + 1)}`;
+  };
 
   it("marks an open item bought now, after locking it as a writer", async () => {
     vi.useFakeTimers({ now: new Date(boughtAt), toFake: ["Date"] });
     try {
-      const { db, log } = fakeDb([[listId]], [openRow], [[itemId, "Klej", true, boughtAt, "a0"]]);
+      const { db, log } = fakeDb(
+        [[listId]],
+        [openRow],
+        [[itemId, "Klej", true, boughtAt, "a0", null, null]],
+      );
       const view = await updateShoppingItem(db, userId, itemId, { bought: true });
       expect(view).toEqual({ ...openView, bought: true, boughtAt });
       expect(shoppingItemViewSchema.parse(view)).toEqual(view);
@@ -191,7 +225,7 @@ describe("updateShoppingItem", () => {
         lockItem,
         {
           sql: updateSql('"checked" = $1, "checked_at" = $2'),
-          params: [true, boughtAt, itemId],
+          params: [true, boughtAt, itemId, userId],
         },
         "commit",
       ]);
@@ -205,7 +239,7 @@ describe("updateShoppingItem", () => {
     await updateShoppingItem(db, userId, itemId, { bought: false, title: " Klej " });
     expect(log[4]).toEqual({
       sql: updateSql('"title" = $1, "checked" = $2, "checked_at" = $3'),
-      params: ["Klej", false, null, itemId],
+      params: ["Klej", false, null, itemId, userId],
     });
   });
 

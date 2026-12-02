@@ -40,6 +40,12 @@ const PLACES_SELECT =
 const PLACES_ORDER = ' order by "places"."position" COLLATE "C", "places"."id" asc';
 /** Rows for the next places reads (`[taskId, placeId, name, color]`); none by default. */
 let placeReplies: unknown[][][] = [];
+const PURCHASES_SELECT =
+  'select "shopping_items"."task_id", "shopping_items"."id", "shopping_items"."title" from "shopping_items" inner join "tasks" on "tasks"."id" = "shopping_items"."task_id" where (';
+const PURCHASES_ORDER =
+  ' and "shopping_items"."checked" = $3) order by "shopping_items"."created_at" asc, "shopping_items"."id" asc';
+/** Rows for the next pending-purchase reads (`[taskId, itemId, title]`); none by default. */
+let purchaseReplies: unknown[][][] = [];
 type Reply = unknown[][] | unknown;
 
 /**
@@ -51,6 +57,7 @@ type Reply = unknown[][] | unknown;
 function fakeDb(...replies: Reply[]) {
   const log: Logged[] = [];
   const placeLog: { sql: string; params: unknown[] }[] = [];
+  const purchaseLog: { sql: string; params: unknown[] }[] = [];
   const client = {
     query: vi.fn(async (config: { text: string }, params: unknown[] = []) => {
       if (/^(begin|commit|rollback)$/.test(config.text)) {
@@ -62,6 +69,11 @@ function fakeDb(...replies: Reply[]) {
         placeLog.push({ sql: config.text, params });
         return { rows: placeReplies.shift() ?? [] };
       }
+      // The pending purchases of every view (spec E04): logged apart too.
+      if (config.text.startsWith(PURCHASES_SELECT)) {
+        purchaseLog.push({ sql: config.text, params });
+        return { rows: purchaseReplies.shift() ?? [] };
+      }
       log.push({ sql: config.text, params });
       if (replies.length === 0) throw new Error(`unexpected query: ${config.text}`);
       const reply = replies.shift();
@@ -70,7 +82,7 @@ function fakeDb(...replies: Reply[]) {
     }),
   };
   const db = drizzle({ client: client as unknown as Pool, schema }) as unknown as Db;
-  return { db, log, placeLog };
+  return { db, log, placeLog, purchaseLog };
 }
 
 /** A pg error as node-postgres raises it, with row values in its detail. */
@@ -84,6 +96,7 @@ function pgError(code: string) {
 beforeEach(() => {
   mockedRequireRole.mockReset();
   placeReplies = [];
+  purchaseReplies = [];
 });
 
 function grantRole(log: Logged[], role: "owner" | "editor" | "viewer" = "editor") {
@@ -175,6 +188,8 @@ describe("createTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -208,6 +223,8 @@ describe("createTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -434,6 +451,8 @@ describe("createTask", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [
@@ -446,6 +465,8 @@ describe("createTask", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
           {
@@ -457,6 +478,8 @@ describe("createTask", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a1",
           },
         ],
@@ -644,6 +667,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 1,
         subtasks: [
@@ -656,6 +681,8 @@ describe("listTasks", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
           {
@@ -667,6 +694,8 @@ describe("listTasks", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
         ],
@@ -680,6 +709,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [
@@ -692,6 +723,8 @@ describe("listTasks", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
         ],
@@ -741,6 +774,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -754,6 +789,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -889,6 +926,8 @@ describe("updateTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -973,6 +1012,8 @@ describe("updateTask", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         subtasks: [expect.objectContaining({ id: taskId, important: true, urgent: false })],
       }),
     );
@@ -1092,6 +1133,8 @@ describe("updateTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 1,
       subtasks: [
@@ -1104,6 +1147,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
         {
@@ -1115,6 +1160,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
       ],
@@ -1188,6 +1235,8 @@ describe("updateTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [
@@ -1200,6 +1249,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
         {
@@ -1211,6 +1262,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
       ],
@@ -1311,6 +1364,8 @@ describe("deleteTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 1,
       subtasks: [
@@ -1323,6 +1378,8 @@ describe("deleteTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
       ],
@@ -1357,6 +1414,8 @@ describe("deleteTask", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -1443,6 +1502,8 @@ describe("setTaskCompleted", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         // A completed subtask still counts in its task's sum (R14).
         estimate: { minGrosze: 30, maxGrosze: 40 },
         subtasks: [expect.objectContaining({ id: ids.a1, completed: true })],
@@ -1617,6 +1678,101 @@ describe("places on the views", () => {
       {
         sql: `${PLACES_SELECT}("tasks"."id" = $1 or "tasks"."parent_id" = $2)${PLACES_ORDER}`,
         params: [taskId, taskId],
+      },
+    ]);
+  });
+});
+
+describe("pending purchases on the views (spec E04)", () => {
+  const klej = "66666666-6666-4666-8666-666666666666";
+  const fuga = "77777777-7777-4777-8777-777777777777";
+  const row = (id: string, parentId: string | null, title: string, status: "todo" | "done") => [
+    id,
+    parentId,
+    title,
+    null,
+    null,
+    null,
+    status,
+    "a0",
+    false,
+    false,
+  ];
+
+  it("reads the list's unbought purchases in one query and marks the rows that wait for one", async () => {
+    purchaseReplies = [
+      [
+        [ids.a, fuga, "Fuga"],
+        [ids.a1, klej, "Klej"],
+      ],
+    ];
+    const { db, log, purchaseLog } = fakeDb([
+      row(ids.a, null, "Bathroom", "todo"),
+      row(ids.b, null, "Hall", "todo"),
+      row(ids.a1, ids.a, "Grout", "todo"),
+    ]);
+    grantRole(log, "viewer");
+
+    const [bathroom, hall] = await listTasks(db, userId, listId);
+
+    expect(taskViewSchema.parse(bathroom)).toEqual(bathroom);
+    expect(bathroom).toMatchObject({
+      pendingPurchases: [{ id: fuga, title: "Fuga" }],
+      requiresPurchase: true,
+      subtasks: [{ pendingPurchases: [{ id: klej, title: "Klej" }], requiresPurchase: true }],
+    });
+    expect(hall).toMatchObject({ pendingPurchases: [], requiresPurchase: false });
+    expect(purchaseLog).toEqual([
+      {
+        sql: `${PURCHASES_SELECT}"tasks"."list_id" = $1 and "shopping_items"."checked" = $2) order by "shopping_items"."created_at" asc, "shopping_items"."id" asc`,
+        params: [listId, false],
+      },
+    ]);
+  });
+
+  it("raises a task's marker for an open subtask's purchase, never for a completed row's", async () => {
+    purchaseReplies = [[[ids.a1, klej, "Klej"]], [[ids.a1, klej, "Klej"]], [[ids.b, fuga, "Fuga"]]];
+    const open = fakeDb([
+      row(ids.a, null, "Bathroom", "todo"),
+      row(ids.a1, ids.a, "Grout", "todo"),
+    ]);
+    grantRole(open.log);
+    const [task] = await listTasks(open.db, userId, listId);
+    expect([task!.requiresPurchase, task!.pendingPurchases]).toEqual([true, []]);
+
+    const doneSubtask = fakeDb([
+      row(ids.a, null, "Bathroom", "todo"),
+      row(ids.a1, ids.a, "Grout", "done"),
+    ]);
+    grantRole(doneSubtask.log);
+    const [withDone] = await listTasks(doneSubtask.db, userId, listId);
+    expect(withDone).toMatchObject({
+      requiresPurchase: false,
+      subtasks: [{ pendingPurchases: [{ id: klej, title: "Klej" }], requiresPurchase: false }],
+    });
+
+    const doneTask = fakeDb([row(ids.b, null, "Hall", "done")]);
+    grantRole(doneTask.log);
+    const [hall] = await listTasks(doneTask.db, userId, listId);
+    expect(hall).toMatchObject({
+      pendingPurchases: [{ id: fuga, title: "Fuga" }],
+      requiresPurchase: false,
+    });
+  });
+
+  it("reads the purchases of a tree with its rows", async () => {
+    const { db, log, purchaseLog } = fakeDb(
+      [[listId]],
+      [taskRow],
+      [],
+      [[taskId, null, "Tiles", null, 100, 200, "todo", "a0", false, true]],
+    );
+    grantRole(log);
+    await updateTask(db, userId, taskId, { urgent: true });
+    expect(purchaseLog).toEqual([
+      {
+        sql: `${PURCHASES_SELECT}("tasks"."id" = $1 or "tasks"."parent_id" = $2)${PURCHASES_ORDER}`,
+        params: [taskId, taskId, false],
       },
     ]);
   });

@@ -19,6 +19,7 @@ const item: ShoppingItemView = {
   bought: false,
   boughtAt: null,
   position: "a0",
+  link: null,
 };
 
 beforeEach(() => {

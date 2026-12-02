@@ -333,6 +333,8 @@ const subtask = (n: number, estimate: { minGrosze: number; maxGrosze: number } |
   important: n % 2 === 0,
   urgent: false,
   places: n % 2 === 0 ? [{ id: uuid(90 + n), name: "Łazienka", color: 3 }] : [],
+  pendingPurchases: [],
+  requiresPurchase: false,
   position: `a${n}`,
 });
 const task = {
@@ -344,6 +346,8 @@ const task = {
   important: false,
   urgent: true,
   places: [],
+  pendingPurchases: [],
+  requiresPurchase: false,
   position: "a0",
   unestimatedSubtasks: 1,
   subtasks: [subtask(2, { minGrosze: 30000, maxGrosze: 40000 }), subtask(3)],
@@ -513,6 +517,7 @@ describe("shopping schemas (spec E04)", () => {
     bought: false,
     boughtAt: null,
     position: "a0",
+    link: null,
   };
 
   it("trims an item's text and keeps only the text", () => {
@@ -565,5 +570,12 @@ describe("shopping schemas (spec E04)", () => {
       shoppingItemViewSchema.safeParse({ ...bought, boughtAt: "2026-12-02 10:00" }).success,
     ).toBe(false);
     expect(shoppingListViewSchema.safeParse({ open: [item] }).success).toBe(false);
+  });
+
+  it("accepts an item linked to a task, and requires the link key (spec E04, Phase 2)", () => {
+    const link = { taskId: "9a0b5a52-1c2f-4f7e-9d3b-5c1e2f3a4b5c", title: "Płytki" };
+    expect(shoppingItemViewSchema.parse({ ...item, link })).toEqual({ ...item, link });
+    const { link: _none, ...withoutLink } = item;
+    expect(shoppingItemViewSchema.safeParse(withoutLink).success).toBe(false);
   });
 });

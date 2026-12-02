@@ -20,6 +20,7 @@ const item = {
   bought: false,
   boughtAt: null,
   position: "a0",
+  link: null,
 };
 
 const post = (body: string, headers: Record<string, string> = CSRF) =>

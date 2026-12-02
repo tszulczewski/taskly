@@ -8,6 +8,7 @@ const item = (id: string, extra: Partial<ShoppingItemView> = {}): ShoppingItemVi
   bought: false,
   boughtAt: null,
   position: "a0",
+  link: null,
   ...extra,
 });
 const a = item("a", { position: "a0" });
@@ -66,10 +67,15 @@ describe("toRows", () => {
     const pending = item(`${PENDING_PREFIX}1`);
     expect(isPending(pending.id)).toBe(true);
     expect(isPending("a")).toBe(false);
-    expect(toRows([pending, a, c], new Set(["c"]), { id: "a", text: "Could not save." })).toEqual([
-      { id: pending.id, title: pending.title, bought: false, pending: true },
-      { id: "a", title: "a", bought: false, pending: false, error: "Could not save." },
-      { id: "c", title: "c", bought: false, pending: true },
+    expect(
+      toRows([pending, a, { ...c, link: { taskId: "t", title: "Płytki" } }], new Set(["c"]), {
+        id: "a",
+        text: "Could not save.",
+      }),
+    ).toEqual([
+      { id: pending.id, title: pending.title, bought: false, link: null, pending: true },
+      { id: "a", title: "a", bought: false, link: null, pending: false, error: "Could not save." },
+      { id: "c", title: "c", bought: false, link: "Płytki", pending: true },
     ]);
   });
 });

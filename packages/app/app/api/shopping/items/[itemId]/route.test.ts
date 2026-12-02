@@ -20,6 +20,7 @@ const bought = {
   bought: true,
   boughtAt: "2026-12-02T10:00:00.000Z",
   position: "a0",
+  link: null,
 };
 
 const patch = (body: string, headers: Record<string, string> = CSRF) =>

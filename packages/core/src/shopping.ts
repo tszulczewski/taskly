@@ -13,23 +13,34 @@ import {
 } from "./schemas";
 import type { Db, Tx } from "./types";
 
-const { shoppingItems } = schema;
+const { shoppingItems, tasks, listMembers } = schema;
 const uuid = z.uuid();
 
-/** The columns a `ShoppingItemView` is built from. */
-const itemColumns = {
+/**
+ * The columns a `ShoppingItemView` is built from. The linked task's title only when `userId` is a
+ * member of its list, else null, so a title never leaks (spec E04, A3).
+ */
+const itemColumns = (userId: string) => ({
   id: shoppingItems.id,
   title: shoppingItems.title,
   checked: shoppingItems.checked,
   checkedAt: shoppingItems.checkedAt,
   position: shoppingItems.position,
-};
+  taskId: shoppingItems.taskId,
+  // Aliased and fully qualified: drizzle drops table names in a one-table query, which would turn
+  // the membership check into `list_id = list_id` (always true) and leak the title.
+  linkTitle: sql<
+    string | null
+  >`(select "link_task"."title" from "tasks" "link_task" where "link_task"."id" = "shopping_items"."task_id" and exists (select 1 from "list_members" "link_member" where "link_member"."list_id" = "link_task"."list_id" and "link_member"."user_id" = ${userId}))`,
+});
 type ItemRow = {
   id: string;
   title: string;
   checked: boolean;
   checkedAt: Date | null;
   position: string;
+  taskId: string | null;
+  linkTitle: string | null;
 };
 
 /** Open items' order: fractional keys compare bytewise, whatever the column collation. */
@@ -42,6 +53,10 @@ function itemView(row: ItemRow): ShoppingItemView {
     bought: row.checked,
     boughtAt: row.checkedAt?.toISOString() ?? null,
     position: row.position,
+    link:
+      row.taskId !== null && row.linkTitle !== null
+        ? { taskId: row.taskId, title: row.linkTitle }
+        : null,
   };
 }
 
@@ -83,7 +98,7 @@ async function requireItemRole(
     throw error instanceof NotFoundError ? new NotFoundError("Shopping item") : error;
   }
   const [item] = await tx
-    .select(itemColumns)
+    .select(itemColumns(userId))
     .from(shoppingItems)
     .where(eq(shoppingItems.id, itemId))
     .for("update");
@@ -101,7 +116,7 @@ export async function listShoppingItems(
     await requireRole(tx, userId, listId, "read");
     // `desc` puts NULLs first: the open items, in list order, then the bought ones, newest first.
     const rows = await tx
-      .select(itemColumns)
+      .select(itemColumns(userId))
       .from(shoppingItems)
       .where(eq(shoppingItems.listId, listId))
       .orderBy(desc(shoppingItems.checkedAt), byPosition, asc(shoppingItems.id));
@@ -135,7 +150,7 @@ export async function addShoppingItem(
     const [row] = await tx
       .insert(shoppingItems)
       .values({ listId, title, position: positionBetween(null, first?.position ?? null) })
-      .returning(itemColumns);
+      .returning(itemColumns(userId));
     return itemView(row!);
   });
 }
@@ -164,7 +179,7 @@ export async function updateShoppingItem(
       .update(shoppingItems)
       .set(changes)
       .where(eq(shoppingItems.id, item.id))
-      .returning(itemColumns);
+      .returning(itemColumns(userId));
     return itemView(row!);
   });
 }

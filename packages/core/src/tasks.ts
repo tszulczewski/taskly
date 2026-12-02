@@ -23,6 +23,7 @@ import { placeColumns, placeOrder } from "./places";
 import { positionBetween } from "./position";
 import {
   completionInput,
+  type Purchase,
   createTaskInput,
   type Estimate,
   LIST_CHANGED_MESSAGE,
@@ -34,7 +35,7 @@ import {
 } from "./schemas";
 import type { Db, Tx } from "./types";
 
-const { tasks, places, taskPlaces, listMembers } = schema;
+const { tasks, places, taskPlaces, listMembers, shoppingItems } = schema;
 const uuid = z.uuid();
 
 /** The columns a `TaskView` is built from. */
@@ -83,9 +84,14 @@ function estimateOf(row: ViewRow): Estimate | null {
 
 /** Each task's places, in the places' order. */
 type PlacesOf = ReadonlyMap<string, PlaceView[]>;
-const noPlaces: PlacesOf = new Map();
+/** Each task's unbought purchases, oldest first (spec E04). */
+type PurchasesOf = ReadonlyMap<string, Purchase[]>;
+/** What a view shows besides the task rows: their places and their pending purchases. */
+type Extras = { placesOf: PlacesOf; purchasesOf: PurchasesOf };
+const noExtras: Extras = { placesOf: new Map(), purchasesOf: new Map() };
 
-function subtaskView(row: ViewRow, placesOf: PlacesOf): SubtaskView {
+function subtaskView(row: ViewRow, { placesOf, purchasesOf }: Extras): SubtaskView {
+  const pendingPurchases = purchasesOf.get(row.id) ?? [];
   return {
     id: row.id,
     title: row.title,
@@ -96,19 +102,26 @@ function subtaskView(row: ViewRow, placesOf: PlacesOf): SubtaskView {
     urgent: row.urgent,
     places: placesOf.get(row.id) ?? [],
     position: row.position,
+    pendingPurchases,
+    requiresPurchase: row.status === "todo" && pendingPurchases.length > 0,
   };
 }
 
-function taskView(row: ViewRow, subtasks: readonly ViewRow[], placesOf: PlacesOf): TaskView {
+function taskView(row: ViewRow, subtasks: readonly ViewRow[], extras: Extras): TaskView {
   const { estimate, unestimatedSubtasks } = rollUpEstimate(
     estimateOf(row),
     subtasks.map(estimateOf),
   );
+  const own = subtaskView(row, extras);
+  const subtaskViews = subtasks.map((subtask) => subtaskView(subtask, extras));
   return {
-    ...subtaskView(row, placesOf),
+    ...own,
     estimate,
+    // An open task waits for its open subtasks' purchases too; a completed one waits for nothing.
+    requiresPurchase:
+      own.requiresPurchase || (!own.completed && subtaskViews.some((s) => s.requiresPurchase)),
     unestimatedSubtasks,
-    subtasks: subtasks.map((subtask) => subtaskView(subtask, placesOf)),
+    subtasks: subtaskViews,
   };
 }
 
@@ -204,6 +217,28 @@ async function readPlaces(tx: Tx, which: ReturnType<typeof eq>): Promise<PlacesO
   return placesOf;
 }
 
+/** The unbought purchases linked to the tasks `which` selects (one query, oldest first), by task id. */
+async function readPurchases(tx: Tx, which: ReturnType<typeof eq>): Promise<PurchasesOf> {
+  const rows = await tx
+    .select({ taskId: shoppingItems.taskId, id: shoppingItems.id, title: shoppingItems.title })
+    .from(shoppingItems)
+    .innerJoin(tasks, eq(tasks.id, shoppingItems.taskId))
+    .where(and(which, eq(shoppingItems.checked, false)))
+    .orderBy(asc(shoppingItems.createdAt), asc(shoppingItems.id));
+  const purchasesOf = new Map<string, Purchase[]>();
+  for (const { taskId, ...purchase } of rows) {
+    const list = purchasesOf.get(taskId!);
+    if (list) list.push(purchase);
+    else purchasesOf.set(taskId!, [purchase]);
+  }
+  return purchasesOf;
+}
+
+/** The places and pending purchases of the tasks `which` selects. */
+async function readExtras(tx: Tx, which: ReturnType<typeof eq>): Promise<Extras> {
+  return { placesOf: await readPlaces(tx, which), purchasesOf: await readPurchases(tx, which) };
+}
+
 /**
  * The `TaskView` of a top-level task: its row and its subtasks in list order (open first, then
  * completed, each in plan order), with their places.
@@ -219,7 +254,7 @@ async function topLevelView(tx: Tx, topLevelId: string): Promise<TaskView> {
   return taskView(
     rows.find((row) => row.id === topLevelId)!,
     subtasks,
-    await readPlaces(tx, holds),
+    await readExtras(tx, holds),
   );
 }
 
@@ -235,7 +270,7 @@ export async function listTasks(db: Db, userId: string, listId: string): Promise
       .from(tasks)
       .where(eq(tasks.listId, listId))
       .orderBy(doneLast, byPosition, asc(tasks.id));
-    const placesOf = await readPlaces(tx, eq(tasks.listId, listId));
+    const extras = await readExtras(tx, eq(tasks.listId, listId));
     const subtasksOf = new Map<string, ViewRow[]>();
     for (const row of rows) {
       if (row.parentId === null) continue;
@@ -245,7 +280,7 @@ export async function listTasks(db: Db, userId: string, listId: string): Promise
     }
     return rows
       .filter((row) => row.parentId === null)
-      .map((row) => taskView(row, subtasksOf.get(row.id) ?? [], placesOf));
+      .map((row) => taskView(row, subtasksOf.get(row.id) ?? [], extras));
   });
 }
 
@@ -344,7 +379,7 @@ export async function createTask(
       await tx.insert(taskPlaces).values(placeIds.map((placeId) => ({ taskId: row!.id, placeId })));
     }
     if (parentId !== null) return topLevelView(tx, parentId);
-    return placeIds.length === 0 ? taskView(row!, [], noPlaces) : topLevelView(tx, row!.id);
+    return placeIds.length === 0 ? taskView(row!, [], noExtras) : topLevelView(tx, row!.id);
   });
 }
 

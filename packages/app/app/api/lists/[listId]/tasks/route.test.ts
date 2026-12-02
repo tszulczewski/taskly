@@ -25,6 +25,8 @@ const task: TaskView = {
   important: false,
   urgent: false,
   places: [],
+  pendingPurchases: [],
+  requiresPurchase: false,
   position: "a0",
   id: "6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f",
   title: SECRET,
