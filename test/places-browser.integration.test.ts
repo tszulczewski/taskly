@@ -317,10 +317,10 @@ describe("assigning tasks to places in the browser (#19, sign-up closed)", () =>
       await waitForFocusBack(addPlaces(title));
     }
 
-    expect(metaOf("B")).toEqual(["Add places"]);
+    expect(metaOf("B")).toEqual(["+Add places"]);
     await pickFromRow("B", "Kuchnia");
     await expectTags({ A: [], B: ["Kuchnia"] });
-    expect(metaOf("B")).toEqual(["Kuchnia", "Add places"]);
+    expect(metaOf("B")).toEqual(["Kuchnia", "+Add places"]);
 
     await expand("A");
     await pickFromRow("s1", "Łazienka");
