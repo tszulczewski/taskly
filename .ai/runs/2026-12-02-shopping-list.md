@@ -47,7 +47,7 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 - [x] 2.1 Characterize delete and complete — a4fdccc
 - [x] 2.2 Migration task_id — 768defc
 - [x] 2.3 Views with purchases — 5f7d929, b874454
-- [ ] 2.4 addPurchase and route
+- [x] 2.4 addPurchase and route — f1fd88d
 - [ ] 2.5 Purchase-aware delete and complete
 - [ ] 2.6 UI for purchases
 - [ ] 2.7 App wiring for purchases
