@@ -125,9 +125,8 @@ export function TaskList({
   const asking =
     completingNow !== null &&
     (openSubtasksOf(completingNow) > 0 || (completingNow.purchases?.length ?? 0) > 0);
-  useLayoutEffect(() => {
-    if (completing !== null && !asking) setCompleting(null);
-  });
+  // Adjusted while rendering (React: "storing information from previous renders"), not in an effect.
+  if (completing !== null && !asking) setCompleting(null);
 
   useLayoutEffect(() => {
     const box = checkboxOf(toggled.current);
