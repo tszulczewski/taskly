@@ -229,6 +229,16 @@ export const shoppingListViewSchema = z.object({
 export type ShoppingListView = z.infer<typeof shoppingListViewSchema>;
 export const deleteShoppingItemResponseSchema = z.null();
 
+/** `POST /api/tasks/[taskId]/purchases` (spec E04, Phase 2): a purchase by name, for that row. */
+export const addPurchaseInput = shoppingItemInput;
+
+/** The new item, and the top-level task's view with its marker (spec E04, Phase 2). */
+export const addPurchaseResponseSchema = z.object({
+  item: shoppingItemViewSchema,
+  task: taskViewSchema,
+});
+export type AddPurchaseResponse = z.infer<typeof addPurchaseResponseSchema>;
+
 const emailField = z.email("Enter a valid email address.");
 
 /** The password policy for a new password; matches Better Auth's `minPasswordLength`/`maxPasswordLength`. */

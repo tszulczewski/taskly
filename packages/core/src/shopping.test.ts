@@ -5,18 +5,26 @@ import type { Pool } from "pg";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { requireRole } from "./access";
+import { ensureShoppingList } from "./lists";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { shoppingItemViewSchema } from "./schemas";
 import {
+  addPurchase,
   addShoppingItem,
   deleteShoppingItem,
   listShoppingItems,
   updateShoppingItem,
 } from "./shopping";
+import { requireTaskRole, topLevelView } from "./tasks";
 import type { Db } from "./types";
 
 vi.mock("./access", () => ({ requireRole: vi.fn() }));
 const mockedRequireRole = vi.mocked(requireRole);
+vi.mock("./lists", () => ({ ensureShoppingList: vi.fn() }));
+vi.mock("./tasks", () => ({ requireTaskRole: vi.fn(), topLevelView: vi.fn() }));
+const mockedEnsure = vi.mocked(ensureShoppingList);
+const mockedRequireTaskRole = vi.mocked(requireTaskRole);
+const mockedTopLevelView = vi.mocked(topLevelView);
 
 const userId = "u1";
 const listId = "6f1c1d0e-8a39-4c52-9a4e-0d3f6b2a7e11";
@@ -139,7 +147,7 @@ describe("addShoppingItem", () => {
     sql: 'select "position" from "shopping_items" where "shopping_items"."list_id" = $1 order by "shopping_items"."position" COLLATE "C" limit $2',
     params: [listId, 1],
   };
-  const insertSql = `insert into "shopping_items" ("id", "list_id", "title", "task_id", "checked", "checked_at", "position", "created_at") values (default, $1, $2, default, default, default, $3, default) returning ${columns(4)}`;
+  const insertSql = `insert into "shopping_items" ("id", "list_id", "title", "task_id", "checked", "checked_at", "position", "created_at") values (default, $1, $2, $3, default, default, $4, default) returning ${columns(5)}`;
 
   it("inserts the trimmed text above the first item, as a writer", async () => {
     const { db, log } = fakeDb([["a0"]], [[itemId, "Klej", false, null, "Zz", null, null]]);
@@ -151,7 +159,7 @@ describe("addShoppingItem", () => {
       "begin",
       "requireRole write",
       firstKey,
-      { sql: insertSql, params: [listId, "Klej", "Zz", userId] },
+      { sql: insertSql, params: [listId, "Klej", null, "Zz", userId] },
       "commit",
     ]);
   });
@@ -159,7 +167,7 @@ describe("addShoppingItem", () => {
   it("starts an empty list at the middle key", async () => {
     const { db, log } = fakeDb([], [openRow]);
     await addShoppingItem(db, userId, listId, { title: "Klej" });
-    expect(log[3]).toEqual({ sql: insertSql, params: [listId, "Klej", "a0", userId] });
+    expect(log[3]).toEqual({ sql: insertSql, params: [listId, "Klej", null, "a0", userId] });
   });
 
   it("refuses a blank text before any query", async () => {
@@ -319,5 +327,71 @@ describe("deleteShoppingItem", () => {
       new NotFoundError("Shopping item"),
     );
     expect(log).toEqual(["begin", readListId, "rollback"]);
+  });
+});
+
+describe("addPurchase (spec E04, Phase 2)", () => {
+  const listOf = "33333333-3333-4333-8333-333333333333";
+  const row = (status: "todo" | "done", parentId: string | null = null) =>
+    ({ id: taskId, listId: listOf, parentId, status }) as Awaited<
+      ReturnType<typeof requireTaskRole>
+    >;
+  const view = { id: taskId } as Awaited<ReturnType<typeof topLevelView>>;
+  const insertSql = `insert into "shopping_items" ("id", "list_id", "title", "task_id", "checked", "checked_at", "position", "created_at") values (default, $1, $2, $3, default, default, $4, default) returning ${columns(5)}`;
+
+  beforeEach(() => {
+    mockedEnsure.mockResolvedValue(listId);
+    mockedTopLevelView.mockResolvedValue(view);
+  });
+
+  it("puts the item on the actor's own list, linked to the row, and returns the task's view", async () => {
+    const { db, log } = fakeDb([["a0"]], [[itemId, "Klej", false, null, "Zz", taskId, "Płytki"]]);
+    mockedRequireTaskRole.mockImplementation(async () => {
+      log.push("requireTaskRole write");
+      return row("todo");
+    });
+    const result = await addPurchase(db, userId, taskId, { title: " Klej " });
+    expect(result).toEqual({
+      item: { ...openView, position: "Zz", link: { taskId, title: "Płytki" } },
+      task: view,
+    });
+    expect(mockedEnsure).toHaveBeenCalledWith(db, userId);
+    expect(mockedRequireTaskRole).toHaveBeenCalledWith(expect.anything(), userId, taskId, "write");
+    expect(mockedRequireRole).toHaveBeenCalledWith(expect.anything(), userId, listId, "write");
+    expect(log).toEqual([
+      "begin",
+      "requireTaskRole write",
+      "requireRole write",
+      expect.objectContaining({ params: [listId, 1] }),
+      { sql: insertSql, params: [listId, "Klej", taskId, "Zz", userId] },
+      "commit",
+    ]);
+  });
+
+  it("returns the parent's view for a subtask", async () => {
+    const parent = "44444444-4444-4444-8444-444444444444";
+    const { db } = fakeDb([], [[itemId, "Klej", false, null, "a0", taskId, "Fugowanie"]]);
+    mockedRequireTaskRole.mockResolvedValue(row("todo", parent));
+    await addPurchase(db, userId, taskId, { title: "Klej" });
+    expect(mockedTopLevelView).toHaveBeenCalledWith(expect.anything(), parent);
+  });
+
+  it("refuses a completed row with 409 and a blank name before any write", async () => {
+    const { db, log } = fakeDb();
+    mockedRequireTaskRole.mockResolvedValue(row("done"));
+    await expect(addPurchase(db, userId, taskId, { title: "Klej" })).rejects.toEqual(
+      new ConflictError("Task is completed"),
+    );
+    expect(log).toEqual(["begin", "rollback"]);
+    await expect(addPurchase(db, userId, taskId, { title: " " })).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it("passes a viewer's 403 through and writes nothing", async () => {
+    const { db, log } = fakeDb();
+    mockedRequireTaskRole.mockRejectedValue(new ForbiddenError());
+    await expect(addPurchase(db, userId, taskId, { title: "Klej" })).rejects.toEqual(
+      new ForbiddenError(),
+    );
+    expect(log).toEqual(["begin", "rollback"]);
   });
 });

@@ -2,18 +2,23 @@ import { schema } from "@taskly/db";
 import { asc, desc, DrizzleQueryError, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireRole } from "./access";
+import { ensureShoppingList } from "./lists";
 import type { Action } from "./authorization";
 import { ConflictError, NotFoundError } from "./errors";
 import { positionBetween } from "./position";
 import {
+  addPurchaseInput,
+  type AddPurchaseResponse,
   shoppingItemInput,
   shoppingItemPatch,
   type ShoppingItemView,
   type ShoppingListView,
+  TASK_COMPLETED_MESSAGE,
 } from "./schemas";
+import { requireTaskRole, topLevelView } from "./tasks";
 import type { Db, Tx } from "./types";
 
-const { shoppingItems, tasks, listMembers } = schema;
+const { shoppingItems } = schema;
 const uuid = z.uuid();
 
 /**
@@ -141,17 +146,51 @@ export async function addShoppingItem(
   const { title } = shoppingItemInput.parse(input);
   return inTransaction(db, async (tx) => {
     await requireRole(tx, userId, listId, "write");
-    const [first] = await tx
-      .select({ position: shoppingItems.position })
-      .from(shoppingItems)
-      .where(eq(shoppingItems.listId, listId))
-      .orderBy(byPosition)
-      .limit(1);
-    const [row] = await tx
-      .insert(shoppingItems)
-      .values({ listId, title, position: positionBetween(null, first?.position ?? null) })
-      .returning(itemColumns(userId));
-    return itemView(row!);
+    return insertOnTop(tx, userId, { listId, title, taskId: null });
+  });
+}
+
+/** Inserts an item above the list's first one and returns its view. */
+async function insertOnTop(
+  tx: Tx,
+  userId: string,
+  { listId, title, taskId }: { listId: string; title: string; taskId: string | null },
+): Promise<ShoppingItemView> {
+  const [first] = await tx
+    .select({ position: shoppingItems.position })
+    .from(shoppingItems)
+    .where(eq(shoppingItems.listId, listId))
+    .orderBy(byPosition)
+    .limit(1);
+  const [row] = await tx
+    .insert(shoppingItems)
+    .values({ listId, taskId, title, position: positionBetween(null, first?.position ?? null) })
+    .returning(itemColumns(userId));
+  return itemView(row!);
+}
+
+/**
+ * "Add purchase" on a task or subtask the user can edit (spec E04, Phase 2): an item on the
+ * **actor's own** shopping list (A3), linked to that row, and the top-level task's view with its
+ * marker. Lock order: the task's membership, then the row `FOR UPDATE` (`requireTaskRole`), then the
+ * shopping list's membership. A completed row → 409 (A8). A completion or delete racing this either
+ * waits for it, and then sees the item (its set no longer matches: 409), or wins, and this finds the
+ * row completed (409) or gone (404). The add never locks the parent, so no cycle.
+ */
+export async function addPurchase(
+  db: Db,
+  userId: string,
+  taskId: string,
+  input: unknown,
+): Promise<AddPurchaseResponse> {
+  const { title } = addPurchaseInput.parse(input);
+  const listId = await ensureShoppingList(db, userId);
+  return inTransaction(db, async (tx) => {
+    const task = await requireTaskRole(tx, userId, taskId, "write");
+    if (task.status === "done") throw new ConflictError(TASK_COMPLETED_MESSAGE);
+    await requireRole(tx, userId, listId, "write");
+    const item = await insertOnTop(tx, userId, { listId, title, taskId: task.id });
+    return { item, task: await topLevelView(tx, task.parentId ?? task.id) };
   });
 }
 

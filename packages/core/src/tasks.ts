@@ -243,7 +243,7 @@ async function readExtras(tx: Tx, which: ReturnType<typeof eq>): Promise<Extras>
  * The `TaskView` of a top-level task: its row and its subtasks in list order (open first, then
  * completed, each in plan order), with their places.
  */
-async function topLevelView(tx: Tx, topLevelId: string): Promise<TaskView> {
+export async function topLevelView(tx: Tx, topLevelId: string): Promise<TaskView> {
   const holds = or(eq(tasks.id, topLevelId), eq(tasks.parentId, topLevelId))!;
   const rows = await tx
     .select(viewColumns)
