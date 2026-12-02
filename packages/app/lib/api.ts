@@ -76,6 +76,17 @@ export async function requireUser(req: Request) {
  * The request body as `unknown`, for core to parse with its Zod schema. A body that is not JSON
  * (or is missing) is a 400, not the generic 500 that `req.json()`'s SyntaxError would give.
  */
+/** A body that may be left out (a DELETE): none is `undefined`; one sent must be JSON. */
+export async function readOptionalJson(req: Request): Promise<unknown> {
+  const text = await req.text();
+  if (text === "") return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new ValidationError("Invalid JSON body");
+  }
+}
+
 export async function readJson(req: Request): Promise<unknown> {
   try {
     return await req.json();

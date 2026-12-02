@@ -164,6 +164,16 @@ const viewQueryOf = (id: string) => ({
   params: [id, id],
 });
 
+/** `settlePurchases`: a task's subtasks, then the pending purchases of `ids`, all `FOR UPDATE`. */
+const lockSubtasksOf = (id: string) => ({
+  sql: 'select "id" from "tasks" where ("tasks"."list_id" = $1 and "tasks"."parent_id" = $2) order by "tasks"."id" asc for update',
+  params: [listId, id],
+});
+const lockPendingOf = (taskIds: string[]) => ({
+  sql: `select "id" from "shopping_items" where ("shopping_items"."task_id" in (${taskIds.map((_, i) => `$${i + 1}`).join(", ")}) and "shopping_items"."checked" = $${taskIds.length + 1}) order by "shopping_items"."id" asc for update`,
+  params: [...taskIds, false],
+});
+
 describe("createTask", () => {
   it("authorizes write, locks the list row, appends after the last top-level task and returns its view", async () => {
     const { db, log } = fakeDb(
@@ -1328,7 +1338,7 @@ describe("deleteTask", () => {
   const deleteQuery = { sql: 'delete from "tasks" where "tasks"."id" = $1', params: [taskId] };
 
   it("authorizes write on the task, deletes it and returns null for a top-level task", async () => {
-    const { db, log } = fakeDb([[listId]], [taskRow], []);
+    const { db, log } = fakeDb([[listId]], [taskRow], [], [], []);
     grantRole(log);
 
     await expect(deleteTask(db, userId, taskId)).resolves.toBeNull();
@@ -1338,6 +1348,8 @@ describe("deleteTask", () => {
       readListId,
       "requireRole write",
       lockTask,
+      lockSubtasksOf(taskId),
+      lockPendingOf([taskId]),
       deleteQuery,
       "commit",
     ]);
@@ -1347,6 +1359,7 @@ describe("deleteTask", () => {
     const { db, log } = fakeDb(
       [[listId]],
       [subtaskRow],
+      [],
       [],
       [
         [ids.a, null, "Bathroom", null, 100000, 200000, "todo", "a0", false, false],
@@ -1389,6 +1402,7 @@ describe("deleteTask", () => {
       readListId,
       "requireRole write",
       lockTask,
+      lockPendingOf([taskId]),
       deleteQuery,
       viewQueryOf(ids.a),
       "commit",
@@ -1399,6 +1413,7 @@ describe("deleteTask", () => {
     const { db } = fakeDb(
       [[listId]],
       [subtaskRow],
+      [],
       [],
       [[ids.a, null, "Bathroom", null, 100000, 200000, "todo", "a0", false, false]],
     );
@@ -1489,6 +1504,8 @@ describe("setTaskCompleted", () => {
       [[listId]],
       [taskRow],
       [],
+      [],
+      [],
       [viewRow("done"), [ids.a1, taskId, "Plaster", null, 30, 40, "done", "a0", false, false]],
     );
     grantRole(log);
@@ -1509,7 +1526,14 @@ describe("setTaskCompleted", () => {
         subtasks: [expect.objectContaining({ id: ids.a1, completed: true })],
       }),
     );
-    expect(log).toEqual([...start, completeTree, viewQueryOf(taskId), "commit"]);
+    expect(log).toEqual([
+      ...start,
+      lockSubtasksOf(taskId),
+      lockPendingOf([taskId]),
+      completeTree,
+      viewQueryOf(taskId),
+      "commit",
+    ]);
   });
 
   it("completes a subtask alone and returns its parent's view (R11)", async () => {
@@ -1517,6 +1541,7 @@ describe("setTaskCompleted", () => {
       [[listId]],
       [[listId]],
       [subtaskRow],
+      [],
       [],
       [
         [ids.a, null, "Bathroom", null, null, null, "todo", "a0", false, false],
@@ -1528,7 +1553,13 @@ describe("setTaskCompleted", () => {
     const view = await setTaskCompleted(db, userId, taskId, { completed: true });
 
     expect(view).toEqual(expect.objectContaining({ id: ids.a, completed: false }));
-    expect(log).toEqual([...start, completeTree, viewQueryOf(ids.a), "commit"]);
+    expect(log).toEqual([
+      ...start,
+      lockPendingOf([taskId]),
+      completeTree,
+      viewQueryOf(ids.a),
+      "commit",
+    ]);
   });
 
   it("reopens a task before its first sibling and writes only that row", async () => {
@@ -1704,6 +1735,7 @@ describe("pending purchases on the views (spec E04)", () => {
       [
         [ids.a, fuga, "Fuga"],
         [ids.a1, klej, "Klej"],
+        [ids.a, ids.b1, "Taśma"],
       ],
     ];
     const { db, log, purchaseLog } = fakeDb([
@@ -1717,7 +1749,10 @@ describe("pending purchases on the views (spec E04)", () => {
 
     expect(taskViewSchema.parse(bathroom)).toEqual(bathroom);
     expect(bathroom).toMatchObject({
-      pendingPurchases: [{ id: fuga, title: "Fuga" }],
+      pendingPurchases: [
+        { id: fuga, title: "Fuga" },
+        { id: ids.b1, title: "Taśma" },
+      ],
       requiresPurchase: true,
       subtasks: [{ pendingPurchases: [{ id: klej, title: "Klej" }], requiresPurchase: true }],
     });
@@ -1963,5 +1998,93 @@ describe("moveTask", () => {
       moveTask(db, userId, taskId, { afterId: null, beforeId: null, position: "a0" }),
     ).rejects.toBeInstanceOf(ZodError);
     expect(log).toEqual([]);
+  });
+});
+
+describe("settling purchases on delete and completion (spec E04)", () => {
+  const [klej, fuga] = [ids.b1, ids.a2];
+  const tree = [[taskId, null, "Tiles", null, 100, 200, "done", "a0", false, false]];
+  const changed = new ConflictError("The purchases changed. Check and confirm again.");
+  const itemsWhere = (n: number) =>
+    `"shopping_items"."id" in (${Array.from({ length: n }, (_, i) => `$${i + 1}`).join(", ")})`;
+
+  it("deletes the purchases shown with the task", async () => {
+    const { db, log } = fakeDb([[listId]], [taskRow], [[ids.a1]], [[fuga], [klej]], [], []);
+    grantRole(log);
+    await deleteTask(db, userId, taskId, { purchaseIds: [klej, fuga] });
+    expect(log.slice(4)).toEqual([
+      lockSubtasksOf(taskId),
+      lockPendingOf([taskId, ids.a1]),
+      { sql: `delete from "shopping_items" where ${itemsWhere(2)}`, params: [fuga, klej] },
+      { sql: 'delete from "tasks" where "tasks"."id" = $1', params: [taskId] },
+      "commit",
+    ]);
+  });
+
+  it.each([
+    ["one more pending", [[klej], [fuga]], [klej]],
+    ["another one pending", [[fuga]], [klej]],
+    ["none pending", [], [klej]],
+  ])("refuses a delete with %s, before any write", async (_name, pending, shown) => {
+    const { db, log } = fakeDb([[listId]], [taskRow], [], pending);
+    grantRole(log);
+    await expect(deleteTask(db, userId, taskId, { purchaseIds: shown })).rejects.toEqual(changed);
+    expect(log.at(-1)).toBe("rollback");
+  });
+
+  it("refuses a malformed or repeated id before any query", async () => {
+    const { db, log } = fakeDb();
+    await expect(deleteTask(db, userId, taskId, { purchaseIds: ["x"] })).rejects.toBeInstanceOf(
+      ZodError,
+    );
+    await expect(
+      setTaskCompleted(db, userId, taskId, {
+        completed: true,
+        purchases: { action: "bought", ids: [klej, klej] },
+      }),
+    ).rejects.toBeInstanceOf(ZodError);
+    expect(log).toEqual([]);
+  });
+
+  it("completes with “bought”: marks them bought now, then completes the tree", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-02T10:00:00.000Z"), toFake: ["Date"] });
+    try {
+      const { db, log } = fakeDb([[listId]], [[listId]], [taskRow], [], [[klej]], [], [], tree);
+      grantRole(log);
+      await setTaskCompleted(db, userId, taskId, {
+        completed: true,
+        purchases: { action: "bought", ids: [klej] },
+      });
+      expect(log[7]).toEqual({
+        sql: `update "shopping_items" set "checked" = $1, "checked_at" = $2 where "shopping_items"."id" in ($3)`,
+        params: [true, "2026-12-02T10:00:00.000Z", klej],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("completes with “removed”: deletes them, then completes the tree", async () => {
+    const { db, log } = fakeDb([[listId]], [[listId]], [taskRow], [], [[klej]], [], [], tree);
+    grantRole(log);
+    await setTaskCompleted(db, userId, taskId, {
+      completed: true,
+      purchases: { action: "removed", ids: [klej] },
+    });
+    expect(log[7]).toEqual({
+      sql: `delete from "shopping_items" where ${itemsWhere(1)}`,
+      params: [klej],
+    });
+  });
+
+  it("settles nothing on a retry of a completed row", async () => {
+    const doneRow = taskRow.map((value, i) => (i === 5 ? "done" : value));
+    const { db, log } = fakeDb([[listId]], [[listId]], [doneRow], tree);
+    grantRole(log);
+    await setTaskCompleted(db, userId, taskId, {
+      completed: true,
+      purchases: { action: "removed", ids: [klej] },
+    });
+    expect(log).not.toContainEqual(lockSubtasksOf(taskId));
   });
 });

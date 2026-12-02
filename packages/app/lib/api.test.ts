@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getSessionUser = vi.fn();
 vi.mock("@taskly/core/server", () => ({ getSessionUser }));
 
-const { apiHandler, readJson, requireUser } = await import("./api");
+const { apiHandler, readJson, readOptionalJson, requireUser } = await import("./api");
 
 const post = (headers: Record<string, string> = {}) =>
   new Request("http://x/api", { method: "POST", headers });
@@ -312,5 +312,20 @@ describe("readJson", () => {
       error: { code: "validation_error", message: "Invalid JSON body" },
     });
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("readOptionalJson", () => {
+  const withBody = (body?: string) => new Request("http://x/api", { method: "DELETE", body });
+
+  it("reads no body as undefined and a sent one as JSON", async () => {
+    expect(await readOptionalJson(withBody())).toBeUndefined();
+    expect(await readOptionalJson(withBody(""))).toBeUndefined();
+    expect(await readOptionalJson(withBody('{"purchaseIds":[]}'))).toEqual({ purchaseIds: [] });
+  });
+
+  it("turns malformed JSON into a 400 validation error", async () => {
+    const error = await readOptionalJson(withBody("{")).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ValidationError);
   });
 });

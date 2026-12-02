@@ -1,7 +1,7 @@
 import { deleteTaskResponseSchema, taskViewSchema } from "@taskly/core";
 import { deleteTask, updateTask } from "@taskly/core/server";
 import { getDb } from "@taskly/db";
-import { apiHandler, readJson, requireUser } from "../../../../lib/api";
+import { apiHandler, readJson, readOptionalJson, requireUser } from "../../../../lib/api";
 
 type Ctx = RouteContext<"/api/tasks/[taskId]">;
 
@@ -18,7 +18,8 @@ export const DELETE = apiHandler(
   async (req, ctx: Ctx) => {
     const { taskId } = await ctx.params;
     const user = await requireUser(req);
-    return deleteTask(getDb(), user.id, taskId);
+    // The purchases the dialog showed (spec E04); an older client sends no body.
+    return deleteTask(getDb(), user.id, taskId, (await readOptionalJson(req)) ?? {});
   },
   { response: deleteTaskResponseSchema },
 );

@@ -164,7 +164,10 @@ describe.skipIf(!url)("shopping service (real PostgreSQL, spec E04)", () => {
       } finally {
         await db.delete(schema.user).where(inArray(schema.user.id, [stranger]));
       }
-      await setTaskCompleted(db, ids.ann, task.id, { completed: true });
+      await setTaskCompleted(db, ids.ann, task.id, {
+        completed: true,
+        purchases: { action: "bought", ids: [item.id] },
+      });
       await expect(addPurchase(db, ids.ann, task.id, { title: "x" })).rejects.toEqual(
         new ConflictError("Task is completed"),
       );
@@ -194,8 +197,16 @@ describe.skipIf(!url)("shopping service (real PostgreSQL, spec E04)", () => {
         parentId: bathroom.id,
       });
       const subtaskId = grout.subtasks[0]!.id;
+      const sealing = await createTask(db, ids.ann, projectList, {
+        title: "Silikonowanie",
+        parentId: bathroom.id,
+      });
+      const doneId = sealing.subtasks[1]!.id;
+      await setTaskCompleted(db, ids.ann, doneId, { completed: true });
       const fuga = await linked(annList, subtaskId, "Fuga");
       await linked(annList, subtaskId, "Kupiona", true);
+      // An undo on the list can leave an unbought item on a completed row (spec E04, Edge cases).
+      const late = await linked(annList, doneId, "Silikon");
       const view = async () =>
         taskListResponseSchema
           .parse(await listTasks(db, ids.ann, projectList))
@@ -204,15 +215,17 @@ describe.skipIf(!url)("shopping service (real PostgreSQL, spec E04)", () => {
       expect(await view()).toMatchObject({
         pendingPurchases: [],
         requiresPurchase: true,
-        subtasks: [{ pendingPurchases: [{ id: fuga, title: "Fuga" }], requiresPurchase: true }],
-      });
-      await setTaskCompleted(db, ids.ann, subtaskId, { completed: true });
-      expect(await view()).toMatchObject({
-        requiresPurchase: false,
-        subtasks: [{ pendingPurchases: [{ id: fuga, title: "Fuga" }], requiresPurchase: false }],
+        subtasks: [
+          { pendingPurchases: [{ id: fuga, title: "Fuga" }], requiresPurchase: true },
+          { pendingPurchases: [{ id: late, title: "Silikon" }], requiresPurchase: false },
+        ],
       });
       await updateShoppingItem(db, ids.ann, fuga, { bought: true });
-      expect((await view()).subtasks[0]!.pendingPurchases).toEqual([]);
+      // Only the completed subtask's item is left: it raises no marker (spec E04, Delta).
+      expect(await view()).toMatchObject({
+        requiresPurchase: false,
+        subtasks: [{ pendingPurchases: [] }, { pendingPurchases: [{ id: late }] }],
+      });
     });
   });
 

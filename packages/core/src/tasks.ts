@@ -23,6 +23,8 @@ import { placeColumns, placeOrder } from "./places";
 import { positionBetween } from "./position";
 import {
   completionInput,
+  deleteTaskInput,
+  PURCHASES_CHANGED_MESSAGE,
   type Purchase,
   createTaskInput,
   type Estimate,
@@ -417,6 +419,49 @@ export async function updateTask(
   });
 }
 
+/**
+ * Locks the row's subtasks `FOR UPDATE`, in id order (the row itself is locked already), then the
+ * unbought purchases of the row and its subtasks, also in id order, and checks they are exactly
+ * the ones the dialog showed (spec E04, A4). The chain extends `requireTaskRole`'s: membership →
+ * (list, for a completion) → row → subtasks → purchases. A purchase added to a subtask meanwhile either committed
+ * before (so it is here, and the set differs: 409) or waits for this transaction and then finds
+ * the subtask completed or gone. Returns the purchase ids.
+ */
+async function settlePurchases(
+  tx: Tx,
+  task: typeof tasks.$inferSelect,
+  shown: readonly string[],
+): Promise<string[]> {
+  const subtaskIds =
+    task.parentId === null
+      ? (
+          await tx
+            .select({ id: tasks.id })
+            .from(tasks)
+            .where(and(eq(tasks.listId, task.listId), eq(tasks.parentId, task.id)))
+            .orderBy(asc(tasks.id))
+            .for("update")
+        ).map(({ id }) => id)
+      : [];
+  const pending = await tx
+    .select({ id: shoppingItems.id })
+    .from(shoppingItems)
+    .where(
+      and(
+        inArray(shoppingItems.taskId, [task.id, ...subtaskIds]),
+        eq(shoppingItems.checked, false),
+      ),
+    )
+    .orderBy(asc(shoppingItems.id))
+    .for("update");
+  const ids = pending.map(({ id }) => id);
+  const expected = new Set(shown);
+  if (ids.length !== expected.size || ids.some((id) => !expected.has(id))) {
+    throw new ConflictError(PURCHASES_CHANGED_MESSAGE);
+  }
+  return ids;
+}
+
 /** The row and, for a task, its subtasks (R09). Positions are not touched. */
 async function completeWithSubtasks(tx: Tx, taskId: string): Promise<void> {
   await tx
@@ -463,11 +508,26 @@ export async function setTaskCompleted(
   taskId: string,
   input: unknown,
 ): Promise<TaskView> {
-  const { completed } = completionInput.parse(input);
+  const { completed, purchases } = completionInput.parse(input);
   return inTransaction(db, async (tx) => {
     const task = await requireTaskRole(tx, userId, taskId, "write", { withListLock: true });
+    // A row already in that state is not written: a retry changes nothing, purchases included.
     if (task.status !== (completed ? "done" : "todo")) {
-      await (completed ? completeWithSubtasks(tx, task.id) : reopen(tx, task));
+      if (completed) {
+        const ids = await settlePurchases(tx, task, purchases?.ids ?? []);
+        if (ids.length > 0 && purchases!.action === "bought") {
+          await tx
+            .update(shoppingItems)
+            .set({ checked: true, checkedAt: new Date() })
+            .where(inArray(shoppingItems.id, ids));
+        } else if (ids.length > 0) {
+          await tx.delete(shoppingItems).where(inArray(shoppingItems.id, ids));
+        }
+        await completeWithSubtasks(tx, task.id);
+      } else {
+        // Reopening restores nothing: bought stays bought, removed stays removed (R11).
+        await reopen(tx, task);
+      }
     }
     return topLevelView(tx, task.parentId ?? task.id);
   });
@@ -552,13 +612,25 @@ export async function moveTask(
 }
 
 /**
- * Deletes the task; its subtasks go with it through the parent FK's cascade. Returns null for a
- * top-level task and the parent's `TaskView` for a subtask: after the last one, the parent's own
- * figure is its estimate again, with no write to the parent.
+ * Deletes the task; its subtasks go with it through the parent FK's cascade, and so do the unbought
+ * purchases of both, which must be the ones the dialog showed (spec E04; else 409). Bought ones
+ * stay on the list without their link (`ON DELETE SET NULL`, A2). Returns null for a top-level task
+ * and the parent's `TaskView` for a subtask: after the last one, the parent's own figure is its
+ * estimate again, with no write to the parent.
  */
-export async function deleteTask(db: Db, userId: string, taskId: string): Promise<TaskView | null> {
+export async function deleteTask(
+  db: Db,
+  userId: string,
+  taskId: string,
+  input: unknown = {},
+): Promise<TaskView | null> {
+  const { purchaseIds } = deleteTaskInput.parse(input);
   return inTransaction(db, async (tx) => {
+    // No list lock, as before: the row, then its subtasks, then the purchases is enough to see a
+    // concurrent add (it locks its target row first), and a delete must not wait for appends.
     const task = await requireTaskRole(tx, userId, taskId, "write");
+    const ids = await settlePurchases(tx, task, purchaseIds);
+    if (ids.length > 0) await tx.delete(shoppingItems).where(inArray(shoppingItems.id, ids));
     await tx.delete(tasks).where(eq(tasks.id, task.id));
     return task.parentId === null ? null : topLevelView(tx, task.parentId);
   });

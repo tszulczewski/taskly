@@ -99,9 +99,34 @@ export const updateTaskInput = taskFields
   });
 export type UpdateTaskInput = z.infer<typeof updateTaskInput>;
 
-/** `PUT /api/tasks/[taskId]/completion`: the state to set, so a retry is harmless. */
-export const completionInput = z.strictObject({ completed: z.boolean() });
+/**
+ * The unbought purchases a delete or a completion settles: the ids the dialog showed (spec E04,
+ * A4). The server compares them with the ones it holds; absent means none.
+ */
+const purchaseIds = z
+  .array(z.uuid())
+  .max(500)
+  .refine((ids) => new Set(ids).size === ids.length, "Each purchase once.");
+
+/**
+ * `PUT /api/tasks/[taskId]/completion`: the state to set, so a retry is harmless. On completing, what
+ * to do with the purchases to settle: mark them bought or remove them, all of them (spec E04).
+ */
+export const completionInput = z.strictObject({
+  completed: z.boolean(),
+  purchases: z.strictObject({ action: z.enum(["bought", "removed"]), ids: purchaseIds }).optional(),
+});
 export type CompletionInput = z.infer<typeof completionInput>;
+
+/** `DELETE /api/tasks/[taskId]`: the purchases the dialog showed, deleted with the task (spec E04). */
+export const deleteTaskInput = z.strictObject({ purchaseIds: purchaseIds.default([]) });
+export type DeleteTaskInput = z.infer<typeof deleteTaskInput>;
+
+/**
+ * The 409 for a delete or a completion whose purchases changed since the dialog showed them
+ * (spec E04, A4); the app recognizes it, refreshes and asks again.
+ */
+export const PURCHASES_CHANGED_MESSAGE = "The purchases changed. Check and confirm again.";
 
 /** The 409 for a subtask added under a completed task (spec E03, Q3); the app recognizes it. */
 export const TASK_COMPLETED_MESSAGE = "Task is completed";

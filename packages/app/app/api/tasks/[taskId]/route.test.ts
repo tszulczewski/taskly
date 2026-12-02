@@ -2,6 +2,7 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  PURCHASES_CHANGED_MESSAGE,
   type TaskView,
   updateTaskInput,
 } from "@taskly/core";
@@ -69,6 +70,8 @@ const patch = (body: string, headers: Record<string, string> = CSRF) =>
   PATCH(new Request(URL_, { method: "PATCH", headers, body }), ctx);
 const del = (headers: Record<string, string> = CSRF) =>
   DELETE(new Request(URL_, { method: "DELETE", headers }), ctx);
+const removeWith = (body: string) =>
+  DELETE(new Request(URL_, { method: "DELETE", headers: CSRF, body }), ctx);
 
 const domainErrors = [
   [new ForbiddenError(), 403, "forbidden", "Forbidden"],
@@ -156,7 +159,7 @@ describe("DELETE /api/tasks/[taskId]", () => {
     const res = await del();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, data: null });
-    expect(deleteTask).toHaveBeenCalledExactlyOnceWith(db, "u1", TASK);
+    expect(deleteTask).toHaveBeenCalledExactlyOnceWith(db, "u1", TASK, {});
   });
 
   it("returns the parent's view after deleting a subtask", async () => {
@@ -193,5 +196,25 @@ describe("DELETE /api/tasks/[taskId]", () => {
     expect(error).toHaveBeenCalledExactlyOnceWith(
       `Response failed its output contract: DELETE /api/tasks/${TASK}`,
     );
+  });
+});
+
+describe("DELETE /api/tasks/[taskId] with purchases (spec E04)", () => {
+  it("passes the purchase ids it got, and an empty input without a body", async () => {
+    deleteTask.mockResolvedValue(null);
+    const purchaseIds = ["7a1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f"];
+    expect((await removeWith(JSON.stringify({ purchaseIds }))).status).toBe(200);
+    expect(deleteTask).toHaveBeenLastCalledWith(db, "u1", TASK, { purchaseIds });
+    expect((await removeWith("")).status).toBe(200);
+    expect(deleteTask).toHaveBeenLastCalledWith(db, "u1", TASK, {});
+  });
+
+  it("answers the purchases-changed 409 and 400 for a body that is not JSON", async () => {
+    deleteTask.mockRejectedValueOnce(new ConflictError(PURCHASES_CHANGED_MESSAGE));
+    expect(await (await removeWith("{}")).json()).toEqual({
+      ok: false,
+      error: { code: "conflict", message: PURCHASES_CHANGED_MESSAGE },
+    });
+    expect((await removeWith("{")).status).toBe(400);
   });
 });
