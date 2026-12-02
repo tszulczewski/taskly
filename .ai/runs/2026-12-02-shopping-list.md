@@ -67,6 +67,17 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
   DELETE FROM "drizzle"."__drizzle_migrations" WHERE "hash" = '<sha256 of 0004_shopping_items_bought_at.sql>';
   ```
 
+- 2.2 Migration `0005_shopping_items_task_link`: `task_id` (FK `ON DELETE SET NULL`) and the partial index `shopping_items_task_idx`.
+
+  Down SQL (tested in `migrations.integration.test.ts`):
+
+  ```sql
+  DROP INDEX "shopping_items_task_idx";
+  ALTER TABLE "shopping_items" DROP CONSTRAINT "shopping_items_task_id_tasks_id_fk";
+  ALTER TABLE "shopping_items" DROP COLUMN "task_id";
+  DELETE FROM "drizzle"."__drizzle_migrations" WHERE "hash" = '<sha256 of 0005_shopping_items_task_link.sql>';
+  ```
+
 - 1.4 `addShoppingItem` takes no list lock, as the spec's Edge Cases say: two adds that pick the same key end with one 409. The client sends its shopping changes through one TanStack Query `scope`, so one device never races itself.
 - 1.6 Built from the design system's recipes for a list that is not tasks (Patterns › List, Quick capture, Inline edit) instead of `QuickAdd`/`TaskRow`, which the design system forbids for such a list ("never … with parts that do not apply"). `ItemQuickAdd` is the name-only quick add decision N3 left to this spec; Phase 2 reuses it under a task row. Three spec decisions override the recipes' defaults, and the component docs say so: a new item goes on top (A6), an undo returns the item where it was, and Delete asks nothing (Delta).
 - 1.6 The top bar's page links: below 640px the app name is hidden while the links show, so the bar stays one row at 320px (to verify on a phone in 1.8).

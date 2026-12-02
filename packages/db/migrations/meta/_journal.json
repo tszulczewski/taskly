@@ -36,6 +36,13 @@
       "when": 1796216230615,
       "tag": "0004_shopping_items_bought_at",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796217720492,
+      "tag": "0005_shopping_items_task_link",
+      "breakpoints": true
     }
   ]
 }

@@ -374,7 +374,7 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
 );
 
 describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
-  "migration 0004 on a database with 0003 data (Testcontainers only)",
+  "migrations 0004 and 0005 on a database with 0003 data (Testcontainers only)",
   () => {
     const name = `taskly_upgrade_${randomBytes(6).toString("hex")}`;
     const admin = new Pool({ connectionString: url, max: 1 });
@@ -431,6 +431,30 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
       expect(await items()).toEqual(before);
 
       await migrate(drizzle(client), { migrationsFolder: upTo0004 });
+      expect(await items()).toEqual(before);
+    });
+
+    it("0005 links no item to a task and rolls back with the down SQL of the run log", async () => {
+      const before = await items();
+      await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+      expect(await items()).toEqual(before);
+      expect(await query(`SELECT task_id FROM shopping_items`)).toEqual([{ task_id: null }]);
+
+      const hash = createHash("sha256")
+        .update(await readFile(join(MIGRATIONS, "0005_shopping_items_task_link.sql")))
+        .digest("hex");
+      // The down SQL in `.ai/runs/2026-12-02-shopping-list.md`.
+      await query(`BEGIN`);
+      await query(`DROP INDEX "shopping_items_task_idx"`);
+      await query(
+        `ALTER TABLE "shopping_items" DROP CONSTRAINT "shopping_items_task_id_tasks_id_fk"`,
+      );
+      await query(`ALTER TABLE "shopping_items" DROP COLUMN "task_id"`);
+      await query(`DELETE FROM "drizzle"."__drizzle_migrations" WHERE "hash" = $1`, [hash]);
+      await query(`COMMIT`);
+      expect(await items()).toEqual(before);
+
+      await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
       expect(await items()).toEqual(before);
     });
   },

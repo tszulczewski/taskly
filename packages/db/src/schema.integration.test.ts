@@ -350,6 +350,21 @@ describe.skipIf(!url)("schema (real PostgreSQL)", () => {
       await newItem({ listId: (await newList()).id, position: "a0" });
     });
 
+    it("keeps a purchase's history when its task goes, and refuses a missing task (migration 0005)", async () => {
+      const task = await newTask({ listId });
+      const boughtAt = new Date("2026-12-02T10:00:00Z");
+      const item = await newItem({ taskId: task.id, checked: true, checkedAt: boughtAt });
+      await db.delete(schema.tasks).where(eq(schema.tasks.id, task.id));
+      const [after] = await db
+        .select()
+        .from(schema.shoppingItems)
+        .where(eq(schema.shoppingItems.id, item.id));
+      expect(after).toMatchObject({ taskId: null, checked: true });
+      await expect(newItem({ taskId: randomUUID() })).rejects.toMatchObject(
+        violation(FOREIGN_KEY, "shopping_items_task_id_tasks_id_fk"),
+      );
+    });
+
     it("deletes a user's default lists with the user", async () => {
       const userId = await newUser();
       const list = await newList({ defaultForUserId: userId });

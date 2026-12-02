@@ -111,7 +111,7 @@ describe("addShoppingItem", () => {
     sql: 'select "position" from "shopping_items" where "shopping_items"."list_id" = $1 order by "shopping_items"."position" COLLATE "C" limit $2',
     params: [listId, 1],
   };
-  const insertSql = `insert into "shopping_items" ("id", "list_id", "title", "checked", "checked_at", "position", "created_at") values (default, $1, $2, default, default, $3, default) returning ${columns}`;
+  const insertSql = `insert into "shopping_items" ("id", "list_id", "title", "task_id", "checked", "checked_at", "position", "created_at") values (default, $1, $2, default, default, default, $3, default) returning ${columns}`;
 
   it("inserts the trimmed text above the first item, as a writer", async () => {
     const { db, log } = fakeDb([["a0"]], [[itemId, "Klej", false, null, "Zz"]]);
