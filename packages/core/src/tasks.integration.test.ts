@@ -624,6 +624,33 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
     });
   });
 
+  // Characterization (spec E04, Delta "Delete confirmation" and "Completion confirmation"): delete
+  // and complete before purchases. Phase 2 changes these scenarios.
+  describe("delete and complete before purchases (spec E04, characterization)", () => {
+    it("deleteTask needs nothing but the task: it goes with its subtasks", async () => {
+      const { listId, taskId } = await listWithTask("Characterize delete");
+      await addSubtask(listId, taskId, "a0", null);
+      await expect(deleteTask(db, ids.alice, taskId)).resolves.toBeNull();
+      expect(await rowsOf(listId)).toEqual([]);
+    });
+
+    it("setTaskCompleted takes only { completed } and completes the task with its subtasks", async () => {
+      const { listId, taskId } = await listWithTask("Characterize complete");
+      await addSubtask(listId, taskId, "a0", null);
+      await expect(
+        setTaskCompleted(db, ids.alice, taskId, {
+          completed: true,
+          purchases: { action: "bought", ids: [] },
+        }),
+      ).rejects.toBeInstanceOf(ZodError);
+      const view = await setTaskCompleted(db, ids.alice, taskId, { completed: true });
+      expect([view.completed, ...view.subtasks.map((subtask) => subtask.completed)]).toEqual([
+        true,
+        true,
+      ]);
+    });
+  });
+
   describe("setTaskCompleted", () => {
     const complete = (taskId: string, userId: string = ids.alice) =>
       setTaskCompleted(db, userId, taskId, { completed: true });

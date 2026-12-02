@@ -1475,3 +1475,37 @@ describe("DeleteTaskDialog", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });
+
+// Characterization (spec E04, Delta "Delete confirmation" and "Completion confirmation"): the two
+// dialogs before purchases. Phase 2 changes these scenarios.
+describe("delete and complete dialogs before purchases (spec E04, characterization)", () => {
+  it("the delete dialog asks with the title only, and confirms with the task", async () => {
+    const onConfirm = vi.fn(async () => true);
+    render(<DeleteTaskDialog task={paint} onConfirm={onConfirm} onClose={vi.fn()} />);
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Delete “Paint the ceiling” and its 2 subtasks?",
+    });
+    expect(dialog.getAttribute("aria-describedby")).toBeNull();
+    await submitForm("Delete task");
+    expect(onConfirm).toHaveBeenCalledWith(paint);
+  });
+
+  it("the complete dialog names the open subtasks, offers no choice and confirms with the task", () => {
+    const onConfirm = vi.fn();
+    render(
+      <CompleteTaskDialog task={paint} openSubtasks={2} onConfirm={onConfirm} onCancel={vi.fn()} />,
+    );
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Complete “Paint the ceiling” and its 2 open subtasks?",
+    });
+    expect(dialog.textContent).toContain("Reopening the task later does not reopen its subtasks.");
+    expect(within(dialog).queryByRole("radiogroup")).toBeNull();
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Complete task", "Cancel"]);
+    fireEvent.click(screen.getByRole("button", { name: "Complete task" }));
+    expect(onConfirm).toHaveBeenCalledWith(paint);
+  });
+});
