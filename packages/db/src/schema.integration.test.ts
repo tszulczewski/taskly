@@ -320,6 +320,36 @@ describe.skipIf(!url)("schema (real PostgreSQL)", () => {
       ).rejects.toMatchObject(violation(FOREIGN_KEY, "place_owners_user_id_user_id_fk"));
     });
 
+    const newItem = async (values: Partial<typeof schema.shoppingItems.$inferInsert> = {}) => {
+      const [item] = await db
+        .insert(schema.shoppingItems)
+        .values({ listId, title: "Klej", position: randomUUID(), ...values })
+        .returning();
+      return item!;
+    };
+
+    it("ties a shopping item's bought flag to its time (migration 0004)", async () => {
+      expect(await newItem()).toMatchObject({ checked: false, checkedAt: null });
+      const boughtAt = new Date("2026-12-02T10:00:00Z");
+      expect(await newItem({ checked: true, checkedAt: boughtAt })).toMatchObject({
+        checked: true,
+        checkedAt: boughtAt,
+      });
+      for (const values of [{ checked: true }, { checked: false, checkedAt: boughtAt }]) {
+        await expect(newItem(values)).rejects.toMatchObject(
+          violation(CHECK, "shopping_items_checked_at_chk"),
+        );
+      }
+    });
+
+    it("keeps shopping item positions unique per list, not across lists (migration 0004)", async () => {
+      await newItem({ position: "a0" });
+      await expect(newItem({ position: "a0" })).rejects.toMatchObject(
+        violation(UNIQUE, "shopping_items_list_position_uq"),
+      );
+      await newItem({ listId: (await newList()).id, position: "a0" });
+    });
+
     it("deletes a user's default lists with the user", async () => {
       const userId = await newUser();
       const list = await newList({ defaultForUserId: userId });

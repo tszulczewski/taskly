@@ -273,6 +273,8 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
     const admin = new Pool({ connectionString: url, max: 1 });
     let client: Client;
     let upTo0002: string;
+    // Later migrations stay out: drizzle never applies one older than the newest applied.
+    let upTo0003: string;
 
     const query = async <T extends object>(text: string, values: unknown[] = []) =>
       (await client.query<T>(text, values)).rows;
@@ -284,6 +286,7 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
       client = new Client({ connectionString: target.toString() });
       await client.connect();
       upTo0002 = await migrationsUpTo(3);
+      upTo0003 = await migrationsUpTo(4);
       await migrate(drizzle(client), { migrationsFolder: upTo0002 });
 
       await query(
@@ -312,6 +315,7 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
       await admin.query(`DROP DATABASE IF EXISTS "${name}"`);
       await admin.end();
       if (upTo0002) await rm(upTo0002, { recursive: true, force: true });
+      if (upTo0003) await rm(upTo0003, { recursive: true, force: true });
     });
 
     const columns = `id, list_id, parent_id, title, status, position, important, urgent, created_at`;
@@ -320,7 +324,7 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
       const before = await query(`SELECT ${columns} FROM tasks ORDER BY id`);
       expect(before).toHaveLength(2);
 
-      await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+      await migrate(drizzle(client), { migrationsFolder: upTo0003 });
 
       expect(await query(`SELECT ${columns} FROM tasks ORDER BY id`)).toEqual(before);
       expect(await query(`SELECT * FROM place_owners`)).toEqual([]);
@@ -329,7 +333,7 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
     });
 
     it("rolls back with the down SQL of the run log, keeping every task, and applies again", async () => {
-      await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+      await migrate(drizzle(client), { migrationsFolder: upTo0003 });
       await query(`INSERT INTO place_owners (user_id) VALUES ('m3-u1')`);
       const [place] = await query<{ id: string }>(
         `INSERT INTO places (user_id, name, name_key, color, position)
@@ -362,9 +366,72 @@ describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
       ).toEqual([]);
 
       // Places entered before the rollback are lost: the accepted cost of the down migration.
-      await migrate(drizzle(client), { migrationsFolder: MIGRATIONS });
+      await migrate(drizzle(client), { migrationsFolder: upTo0003 });
       expect(await query(`SELECT ${columns} FROM tasks ORDER BY id`)).toEqual(before);
       expect(await query(`SELECT * FROM places`)).toEqual([]);
+    });
+  },
+);
+
+describe.skipIf(!url || process.env.TEST_DATABASE_URL !== undefined)(
+  "migration 0004 on a database with 0003 data (Testcontainers only)",
+  () => {
+    const name = `taskly_upgrade_${randomBytes(6).toString("hex")}`;
+    const admin = new Pool({ connectionString: url, max: 1 });
+    let client: Client;
+    let upTo0003: string;
+    let upTo0004: string;
+
+    const query = async <T extends object>(text: string, values: unknown[] = []) =>
+      (await client.query<T>(text, values)).rows;
+
+    beforeAll(async () => {
+      await admin.query(`CREATE DATABASE "${name}"`);
+      const target = new URL(url!);
+      target.pathname = `/${name}`;
+      client = new Client({ connectionString: target.toString() });
+      await client.connect();
+      upTo0003 = await migrationsUpTo(4);
+      upTo0004 = await migrationsUpTo(5);
+      await migrate(drizzle(client), { migrationsFolder: upTo0003 });
+      await query(`INSERT INTO lists (id, name, kind) VALUES
+        ('20000000-0000-4000-8000-000000000004', 'Zakupy', 'shopping')`);
+      await query(`INSERT INTO shopping_items (list_id, title, position) VALUES
+        ('20000000-0000-4000-8000-000000000004', 'Klej', 'a0')`);
+    });
+
+    afterAll(async () => {
+      await client?.end();
+      await admin.query(`DROP DATABASE IF EXISTS "${name}"`);
+      await admin.end();
+      for (const dir of [upTo0003, upTo0004]) {
+        if (dir) await rm(dir, { recursive: true, force: true });
+      }
+    });
+
+    const items = () =>
+      query(`SELECT id, list_id, title, checked, position, created_at FROM shopping_items`);
+
+    it("keeps every item open and rolls back with the down SQL of the run log", async () => {
+      const before = await items();
+      await migrate(drizzle(client), { migrationsFolder: upTo0004 });
+      expect(await items()).toEqual(before);
+      expect(await query(`SELECT checked_at FROM shopping_items`)).toEqual([{ checked_at: null }]);
+
+      const hash = createHash("sha256")
+        .update(await readFile(join(MIGRATIONS, "0004_shopping_items_bought_at.sql")))
+        .digest("hex");
+      // The down SQL in `.ai/runs/2026-12-02-shopping-list.md`.
+      await query(`BEGIN`);
+      await query(`ALTER TABLE "shopping_items" DROP CONSTRAINT "shopping_items_checked_at_chk"`);
+      await query(`ALTER TABLE "shopping_items" DROP CONSTRAINT "shopping_items_list_position_uq"`);
+      await query(`ALTER TABLE "shopping_items" DROP COLUMN "checked_at"`);
+      await query(`DELETE FROM "drizzle"."__drizzle_migrations" WHERE "hash" = $1`, [hash]);
+      await query(`COMMIT`);
+      expect(await items()).toEqual(before);
+
+      await migrate(drizzle(client), { migrationsFolder: upTo0004 });
+      expect(await items()).toEqual(before);
     });
   },
 );

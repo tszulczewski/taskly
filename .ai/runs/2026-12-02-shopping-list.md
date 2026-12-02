@@ -56,6 +56,17 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 
 ## Steps taken
 
+- 1.1 Migration `0004_shopping_items_bought_at`: `checked_at`, `shopping_items_checked_at_chk`, `shopping_items_list_position_uq`. The 0003 rollback test now migrates only up to 0003 (drizzle never applies a migration older than the newest applied one, so re-applying 0003 under 0004 was a no-op).
+
+  Down SQL (tested in `migrations.integration.test.ts`):
+
+  ```sql
+  ALTER TABLE "shopping_items" DROP CONSTRAINT "shopping_items_checked_at_chk";
+  ALTER TABLE "shopping_items" DROP CONSTRAINT "shopping_items_list_position_uq";
+  ALTER TABLE "shopping_items" DROP COLUMN "checked_at";
+  DELETE FROM "drizzle"."__drizzle_migrations" WHERE "hash" = '<sha256 of 0004_shopping_items_bought_at.sql>';
+  ```
+
 ## Verification
 
 ## Problems / open questions
