@@ -37,6 +37,7 @@ import {
   RadioGroupSegment,
   SignInForm,
   SignUpClosed,
+  ShoppingList,
   SignUpForm,
   Skeleton,
   SubtaskProgress,
@@ -334,6 +335,22 @@ const previews: Record<string, ReactNode> = {
   ),
   "Unestimated tasks": (
     <UnestimatedTasks items={progress.unestimated} validate={validateEstimate} onAddEstimate={ok} />
+  ),
+  "Shopping list": (
+    <ShoppingList
+      status="ready"
+      open={[
+        { id: "adhesive", title: "Tile adhesive", bought: false, link: "Tiles" },
+        { id: "silicone", title: "Bath silicone", bought: false },
+      ]}
+      bought={[{ id: "lock", title: "Door lock", bought: true }]}
+      onRetry={nothing}
+      validate={(title) => (title.trim() === "" ? "Enter a name." : undefined)}
+      onAdd={ok}
+      onToggle={nothing}
+      onEdit={ok}
+      onDelete={nothing}
+    />
   ),
 };
 

@@ -20,7 +20,8 @@ export type CatalogGroup =
   | "Product · Sign-in"
   | "Product · Tasks"
   | "Product · Places"
-  | "Product · Expenses";
+  | "Product · Expenses"
+  | "Product · Shopping";
 
 export const catalogGroups: CatalogGroup[] = [
   "Primitives",
@@ -29,6 +30,7 @@ export const catalogGroups: CatalogGroup[] = [
   "Product · Tasks",
   "Product · Places",
   "Product · Expenses",
+  "Product · Shopping",
 ];
 
 /** Storybook's id of a docs page, as `?path=/docs/<id>` links need it. */
@@ -410,5 +412,15 @@ export const catalog: CatalogEntry[] = [
     when: "Under the future expenses total; FutureExpenses renders it.",
     whenNot:
       "Changing an existing estimate (Edit); a task with subtasks itself; a separate summary page.",
+  },
+  {
+    name: "Shopping list",
+    group: "Product · Shopping",
+    imports: ["ShoppingList", "ShoppingItemRow", "ItemQuickAdd"],
+    title: "Product/Shopping/Shopping list",
+    summary:
+      "The owner's one shopping list: add by name, tick off, undo, edit and delete (spec E04).",
+    when: 'The `/shopping` page; `ItemQuickAdd` alone for "Add purchase" under a task row.',
+    whenNot: "Tasks (TaskList, QuickAdd); categories, quantities or per-shop lists (non-goals).",
   },
 ];
