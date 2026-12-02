@@ -49,7 +49,8 @@ Multi-tenancy: there are no tenants. The list is the unit of access. `requireRol
 | app | `GET /`, `/shopping`, `/sign-in`, `/sign-up` (pages; rendered from `app/[lang]`, reached by a `next.config.ts` rewrite on a language header that only `proxy.ts` sets (a client-sent one is dropped) from `Accept-Language`, only ever `pl` or `en`; `/pl/…` typed directly is a 404) | `/`, `/shopping` yes | `requireSessionUser` redirects to `/sign-in`; page reads never renew the session |
 | app | `GET`, `POST /api/lists/{listId}/tasks` | yes | `requireRole` read / write; the POST body's `placeIds` (at most 20 UUIDs) resolve only to places of an owner of the list, locked with the task's write; any other id → 404 and nothing is written (#83) |
 | app | `GET /api/lists/{listId}/future-expenses` | yes | `requireRole` read |
-| app | `PATCH`, `DELETE /api/tasks/{taskId}`; `PUT /api/tasks/{taskId}/completion` | yes | `requireTaskRole` write; task → list → membership |
+| app | `PATCH`, `DELETE /api/tasks/{taskId}`; `PUT /api/tasks/{taskId}/completion` | yes | `requireTaskRole` write; task → list → membership. The DELETE body's `purchaseIds` and the completion's `purchases.ids` (at most 500 UUIDs) are only compared with the row's own unbought purchases under row locks; any other id → 409 and nothing is written (spec E04) |
+| app | `POST /api/tasks/{taskId}/purchases` | yes | `requireTaskRole` write on the task, then `requireRole` write on the actor's own shopping list; the item always goes on the actor's list. An item's `link` names the task only for a member of its list (spec E04, A3) |
 | app | `GET /api/shopping`; `POST /api/shopping/items` | yes | The session user's own shopping list (`ensureShoppingList`); the body never names a list. `requireRole` read / write on it (spec E04) |
 | app | `PATCH`, `DELETE /api/shopping/items/{itemId}` | yes | Item → its list → membership (`requireItemRole` in `core/src/shopping.ts`); a non-member gets 404 like a missing item |
 | app (planned) | invitations, member removal, list rename and delete, SSE stream, AI estimate | yes | Stubs in `core` throw `NotImplementedError`; no routes yet |
@@ -184,6 +185,7 @@ The "How we verify" column, grouped by method.
 
 ## Changelog
 
+- 2026-12-02 Purchases linked to tasks (spec E04, #115): `POST /api/tasks/{taskId}/purchases`; purchase ids in the delete and completion bodies, checked against the row's own; the item's linked task title shown only to members of that task's list (T-01)
 - 2026-12-02 Shopping list (spec E04, #114): `/shopping` and four `/api/shopping` routes on an owner-scoped resource; items authorized through their list's membership (T-01, T-02), the GET unpaginated (T-09)
 - 2026-12-02 Entry points: pages render under `app/[lang]`; `proxy.ts` picks `pl` or `en` from `Accept-Language` and passes it in a request header it alone sets (a client-sent one is dropped; a fixed set, so `Accept-Language` never reaches a path), and a `next.config.ts` rewrite serves `/{lang}/…` from it; API routes get no language and are not rewritten. No new route, role or data (#111)
 - 2026-11-23 T-06: "Sign out of other devices" in the header menu (Better Auth `revoke-other-sessions`); HSTS at Apache and the cookie flags check in the runbook; the cookie's flags tested on the production build (#78)
