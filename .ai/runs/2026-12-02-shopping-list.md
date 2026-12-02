@@ -52,7 +52,7 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 - [x] 2.6 UI for purchases — 02416e4
 - [x] 2.7 App wiring for purchases — 1be7261
 - [x] 2.8 Browser test for purchases — 443c442
-- [ ] 2.9 Archive the Delta
+- [x] 2.9 Archive the Delta — bfa80b4
 
 ## Steps taken
 
