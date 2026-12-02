@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-02
 - **Spec:** .ai/specs/2026-12-02-shopping-list.md
-- **Outcome:** in progress
+- **Outcome:** success (PR #120 ready; awaiting independent re-review, manual QA and maintainer sign-off)
 
 Source doc: .ai/specs/2026-12-02-shopping-list.md
 Engine: om-auto-create-pr (steps: 17, --loop: no)
@@ -29,6 +29,8 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 
 ## Progress
 
+PR: #120
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: the list (#114)
@@ -40,7 +42,7 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 - [x] 1.5 Route Handlers — 9497194
 - [x] 1.6 UI components — f1f731e
 - [x] 1.7 App wiring — 6a62447
-- [ ] 1.8 Browser test, threat model, design-system doc
+- [x] 1.8 Browser test, threat model, design-system doc — 8d6a85c
 
 ### Phase 2: links to tasks (#115)
 
@@ -86,9 +88,18 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 
 ## Verification
 
+Final head `8a34465` (after the review fixes): `format:check`, `lint`, `check:agents`, `typecheck`, `audit` and `build` pass. `test`: 1540 tests, 100% statements, branches, functions and lines. `test:integration`: 29 files, 356 tests. `test:env-scripts` passed on `767438e` (no script changed since). Storybook (`check:tokens`, `test:storybook` with 1000 story tests in both themes, `build-storybook`) passed on `5bb69ca`; only the AppShell docs page changed after that.
+
+- The first full gate run (head `2ebee64`…`767438e`) failed three things, all fixed: `format:check` (one test file), branch coverage at 99.94% (the delete dialog's fallback row: the fixture `paint` held `sealBath` as a subtask), and `subtasks-browser` AC4 (the subtask menu now lists "Add purchase", as the spec wants). The Storybook run failed the Components catalog check (no entry for the new page), now added.
+- Review (`om-auto-review-pr --autofix`, same session, so not independent): APPROVED with two minors, both fixed in `8a34465`: a stale optimistic completion refused with the purchases-changed 409 now shows that reason; the header's page-link rule is documented in AppShell.
+- Not done here: a manual check on a phone (PWA) and the browser QA screenshots (`om-auto-qa-pr`).
+
 ## Problems / open questions
 
 - Paused 2026-12-02 by the owner (no internet) during 2.3, resumed the same day; the rest of 2.3 is done. Done in 2.3 (WIP commit): `pendingPurchases` / `requiresPurchase` on task views, `purchasesToSettle`, `link` on `ShoppingItemView`; core and app unit tests green. Still to do in 2.3: an integration test that a non-member reader gets `link: null`, `ShoppingItemRow` showing the link (the app already maps it), then the full step 2.3 checks. Commits after 768defc are local only (not pushed).
 - Found in 2.3: drizzle drops table names in a one-table query, so a raw `sql` subquery that interpolates columns (`${tasks.listId}`) lost its qualifiers and the membership check became `list_id = list_id` (a title leak). The subquery now uses explicit aliases; a lesson to record.
 
 ## Lessons recorded
+
+- `.ai/lessons.md` 2026-12-02: Vitest runs a function returned from `beforeEach` as teardown (`beforeEach(() => mock.mockReset())`); drizzle's migrator never applies a migration older than the newest applied one.
+- `.ai/lessons.md` 2026-12-02: drizzle drops table names in a one-table query, also inside raw `sql` fragments, which turned a membership check into `list_id = list_id`.
