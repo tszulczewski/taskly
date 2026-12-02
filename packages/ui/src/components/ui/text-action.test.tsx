@@ -22,4 +22,28 @@ describe("TextAction", () => {
       "text-muted",
     );
   });
+
+  it("puts the text straight in the button by default", () => {
+    render(<TextAction>Add estimate</TextAction>);
+    const button = screen.getByRole("button", { name: "Add estimate" });
+    expect(button.querySelector('[data-slot="text-action-frame"]')).toBeNull();
+    expect(button.className).toContain("hover:underline");
+  });
+
+  it("frames the text in a chip inside a full-size button (decision X1)", () => {
+    const onClick = vi.fn();
+    render(
+      <TextAction variant="chip" tone="muted" onClick={onClick}>
+        Add places
+      </TextAction>,
+    );
+    const button = screen.getByRole("button", { name: "Add places" });
+    expect(button.className).toContain("min-h-touch");
+    expect(button.className).not.toContain("hover:underline");
+    const frame = button.querySelector('[data-slot="text-action-frame"]');
+    expect(frame?.textContent).toBe("Add places");
+    expect(frame?.className).toContain("border-control");
+    fireEvent.click(frame!);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
 });

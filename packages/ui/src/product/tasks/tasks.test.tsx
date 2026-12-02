@@ -1161,10 +1161,10 @@ describe("TaskList ordering, markers and places", () => {
     it("shows Add places on a task and a subtask without places, and a ticked place before it", async () => {
       const places = placeOptions();
       render(<App initial={[paint]} places={places} />);
-      expect(meta("Paint the ceiling").textContent).toContain("Add places");
+      expect(meta("Paint the ceiling").textContent).toContain("+Add places");
       fireEvent.click(screen.getByRole("button", { name: "Paint the ceiling" }));
       const button = addPlaces("Seal the bath");
-      expect(meta("Seal the bath").textContent).toBe("Add places");
+      expect(meta("Seal the bath").textContent).toBe("+Add places");
       expect(button.getAttribute("aria-haspopup")).toBe("dialog");
       expect(button.getAttribute("aria-expanded")).toBe("false");
 
@@ -1175,7 +1175,7 @@ describe("TaskList ordering, markers and places", () => {
       expect(button.getAttribute("aria-expanded")).toBe("true");
       fireEvent.click(within(panel).getByRole("checkbox", { name: "Kitchen" }));
       expect(places.onToggle).toHaveBeenCalledWith("seal", "kitchen", true);
-      expect(meta("Seal the bath").textContent).toBe("KitchenAdd places");
+      expect(meta("Seal the bath").textContent).toBe("Kitchen+Add places");
       // The parent task keeps its own places (D21).
       expect(meta("Paint the ceiling").textContent).not.toContain("Kitchen");
     });
@@ -1183,14 +1183,14 @@ describe("TaskList ordering, markers and places", () => {
     it("lists several places, then Add places; unticking one leaves the other (AC3 of #19)", async () => {
       const places = placeOptions();
       render(<App initial={[{ ...sealBath, places: [bathroom, kitchen] }]} places={places} />);
-      expect(meta("Seal the bath").textContent).toBe("BathroomKitchenAdd places");
+      expect(meta("Seal the bath").textContent).toBe("BathroomKitchen+Add places");
       await act(async () => {
         fireEvent.click(addPlaces("Seal the bath"));
       });
       const panel = screen.getByRole("dialog", { name: "Places for “Seal the bath”" });
       fireEvent.click(within(panel).getByRole("checkbox", { name: "Bathroom" }));
       expect(places.onToggle).toHaveBeenCalledWith("seal", "bathroom", false);
-      expect(meta("Seal the bath").textContent).toBe("KitchenAdd places");
+      expect(meta("Seal the bath").textContent).toBe("Kitchen+Add places");
     });
 
     it("returns focus to Add places, not to …, when the picker closes", async () => {
@@ -1218,7 +1218,7 @@ describe("TaskList ordering, markers and places", () => {
       });
       expect(addPlaces("Seal the bath").disabled).toBe(false);
       expect(addPlaces("Hang the curtain rods").disabled).toBe(true);
-      expect(meta("Hang the curtain rods").textContent).toBe("Saving…Add places");
+      expect(meta("Hang the curtain rods").textContent).toBe("Saving…+Add places");
     });
 
     it("reads its name in the given language", () => {
@@ -1229,7 +1229,7 @@ describe("TaskList ordering, markers and places", () => {
       });
       expect(
         screen.getByRole("button", { name: "Dodaj miejsca do „Seal the bath”" }).textContent,
-      ).toBe("Dodaj miejsca");
+      ).toBe("+Dodaj miejsca");
     });
   });
 

@@ -9,9 +9,16 @@ const meta = {
   component: TextAction,
   subcomponents: { Link },
   decorators: [withDocFrame],
-  args: { children: "Add estimate", tone: "action", disabled: false, onClick: fn() },
+  args: {
+    children: "Add estimate",
+    tone: "action",
+    variant: "text",
+    disabled: false,
+    onClick: fn(),
+  },
   argTypes: {
     tone: { control: "inline-radio", options: ["action", "muted"] },
+    variant: { control: "inline-radio", options: ["text", "chip"] },
     children: { control: "text" },
   },
 } satisfies Meta<typeof TextAction>;
@@ -39,6 +46,15 @@ export const Variants: Story = {
         cells={[
           { state: "tone action", node: <TextAction>Add estimate</TextAction> },
           { state: "tone muted", node: <TextAction tone="muted">Add a description</TextAction> },
+          {
+            state: "variant chip",
+            node: (
+              <TextAction tone="muted" variant="chip" className="text-meta">
+                <span aria-hidden="true">+</span>
+                Add places
+              </TextAction>
+            ),
+          },
         ]}
       />
       <StateRow
@@ -56,6 +72,14 @@ export const Variants: Story = {
       />
     </Stack>
   ),
+};
+
+const chipStateNames = {
+  default: "default",
+  hover: "hover",
+  "focus-visible": "focus (keyboard)",
+  active: "pressed",
+  disabled: "disabled",
 };
 
 export const States: Story = {
@@ -105,6 +129,26 @@ export const States: Story = {
           />
         );
       })}
+      <StateRow
+        title="Text action, variant chip"
+        cells={(["default", "hover", "focus-visible", "active", "disabled"] as const).map(
+          (state) => ({
+            state: chipStateNames[state],
+            node: (
+              <TextAction
+                tone="muted"
+                variant="chip"
+                className="text-meta"
+                disabled={state === "disabled"}
+                data-preview-state={state === "default" || state === "disabled" ? undefined : state}
+              >
+                <span aria-hidden="true">+</span>
+                Add places
+              </TextAction>
+            ),
+          }),
+        )}
+      />
       <StateRow
         title="Link"
         cells={[
@@ -173,6 +217,31 @@ export const DoAndDont: Story = {
         bad={{
           node: <Link href="#estimate">Add estimate</Link>,
           why: "A link that does not go anywhere breaks the user's expectation and the back button.",
+        }}
+      />
+      <DoDont
+        good={{
+          node: (
+            <p className="flex items-center gap-x-group text-meta text-muted">
+              <span>Kuchnia</span>
+              <TextAction tone="muted" variant="chip" className="text-meta">
+                <span aria-hidden="true">+</span>
+                Add places
+              </TextAction>
+            </p>
+          ),
+          why: "Next to words it could be mistaken for, such as place names, the action gets a frame (decision X1).",
+        }}
+        bad={{
+          node: (
+            <p className="flex items-center gap-x-group text-meta text-muted">
+              <span>Kuchnia</span>
+              <TextAction tone="muted" className="text-meta">
+                Add places
+              </TextAction>
+            </p>
+          ),
+          why: "Muted words after muted names read as one more name; the action is overlooked.",
         }}
       />
       <DoDont

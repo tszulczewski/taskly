@@ -23,6 +23,7 @@ import * as Stories from "./TextActionAndLink.stories";
 - "3 tasks without an estimate", the collapsed line under the total (Luki 9, R02.3).
 - "Add subtask" under a task (R02.9, P05).
 - `tone="muted"`: the prompt that stands in for an empty value, such as "Add a description" in an expanded row (R01.4, tokens rule 6).
+- `variant="chip"`: "Add places" after the place tags of a row, where plain words would read as one more place name (decision X1).
 
 **Link**
 
@@ -40,11 +41,12 @@ import * as Stories from "./TextActionAndLink.stories";
 
 ## 4. Anatomy
 
-| Part      | Required                                     | Notes                                                                                                  |
-| --------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Text      | yes                                          | `font-size-body`; action tone `font-weight-strong` in `color-action-primary` (R02.3, R02 code `.link`) |
-| Icon      | optional                                     | Only "+" for adding (Luki 7), 20px, before the text with `space-inline`                                |
-| Underline | Link: always; TextAction: on hover and press | Links are underlined so colour is not the only cue (WCAG 1.4.1)                                        |
+| Part      | Required                                     | Notes                                                                                                                                                                                                      |
+| --------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text      | yes                                          | `font-size-body`; action tone `font-weight-strong` in `color-action-primary` (R02.3, R02 code `.link`)                                                                                                     |
+| Icon      | optional                                     | Only "+" for adding (Luki 7), 20px, before the text with `space-inline`                                                                                                                                    |
+| Underline | Link: always; TextAction: on hover and press | Links are underlined so colour is not the only cue (WCAG 1.4.1)                                                                                                                                            |
+| Frame     | `variant="chip"` only                        | 1px `color-border-control`, `radius-control`, `space-group` at the sides, inside the button so the target stays whole; hover and press turn it `color-action-primary`, focus rings the frame (decision X1) |
 
 ## 5. Variants
 
@@ -52,6 +54,7 @@ import * as Stories from "./TextActionAndLink.stories";
 | ------------------------------------ | ------------------------------------------------- | -------------------- |
 | `TextAction tone="action"` (default) | A secondary action that does something here.      | R02.3                |
 | `TextAction tone="muted"`            | An empty value; clicking it starts filling it in. | R01.4, tokens rule 6 |
+| `TextAction variant="chip"`          | A row action among words it could be taken for.   | decision X1          |
 | `Link`                               | The text goes to another page or site.            | WAI-ARIA APG (link)  |
 
 ## 6. States

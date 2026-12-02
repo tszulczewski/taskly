@@ -329,7 +329,7 @@ export const AddPlacesAfterSeveral: Story = {
       "Przedpokój",
       "Sypialnia",
       "Salon",
-      "Add places",
+      "+Add places",
       "Urgent",
     ]);
   },
