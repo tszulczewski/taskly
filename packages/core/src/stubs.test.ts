@@ -3,12 +3,6 @@ import { AI_MODEL, claudeEstimator, estimateTask } from "./ai";
 import { NotImplementedError } from "./errors";
 import { publishListEvent, subscribeListEvents } from "./events";
 import { acceptInvitation, createInvitation, removeMember } from "./invitations";
-import {
-  addShoppingItem,
-  deleteShoppingItem,
-  listShoppingItems,
-  setShoppingItemChecked,
-} from "./shopping";
 import type { Db } from "./types";
 
 const db = {} as Db;
@@ -18,10 +12,6 @@ const calls: Array<[string, () => Promise<unknown>]> = [
   ["acceptInvitation", () => acceptInvitation(db, { id: "u", email: "e" }, "token")],
   ["createInvitation", () => createInvitation(db, "u", "l", { email: "e", role: "viewer" })],
   ["removeMember", () => removeMember(db, "u", "l", "m")],
-  ["addShoppingItem", () => addShoppingItem(db, "u", { title: "t" })],
-  ["deleteShoppingItem", () => deleteShoppingItem(db, "u", "i")],
-  ["listShoppingItems", () => listShoppingItems(db, "u", "l")],
-  ["setShoppingItemChecked", () => setShoppingItemChecked(db, "u", "i", true)],
 ];
 
 describe("service stubs", () => {

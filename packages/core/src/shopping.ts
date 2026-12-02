@@ -1,29 +1,179 @@
-import { NotImplementedError } from "./errors";
-import type { Db } from "./types";
+import { schema } from "@taskly/db";
+import { asc, desc, DrizzleQueryError, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { requireRole } from "./access";
+import type { Action } from "./authorization";
+import { ConflictError, NotFoundError } from "./errors";
+import { positionBetween } from "./position";
+import {
+  shoppingItemInput,
+  shoppingItemPatch,
+  type ShoppingItemView,
+  type ShoppingListView,
+} from "./schemas";
+import type { Db, Tx } from "./types";
 
-// TODO: shopping items live in a "shopping" list, so sharing reuses list membership.
+const { shoppingItems } = schema;
+const uuid = z.uuid();
+
+/** The columns a `ShoppingItemView` is built from. */
+const itemColumns = {
+  id: shoppingItems.id,
+  title: shoppingItems.title,
+  checked: shoppingItems.checked,
+  checkedAt: shoppingItems.checkedAt,
+  position: shoppingItems.position,
+};
+type ItemRow = {
+  id: string;
+  title: string;
+  checked: boolean;
+  checkedAt: Date | null;
+  position: string;
+};
+
+/** Open items' order: fractional keys compare bytewise, whatever the column collation. */
+const byPosition = sql`${shoppingItems.position} COLLATE "C"`;
+
+function itemView(row: ItemRow): ShoppingItemView {
+  return {
+    id: row.id,
+    title: row.title,
+    bought: row.checked,
+    boughtAt: row.checkedAt?.toISOString() ?? null,
+    position: row.position,
+  };
+}
+
+/**
+ * Two adds that picked the same top key (`shopping_items_list_position_uq`) → 409, as for tasks.
+ * The new error carries no pg detail: that holds the row values.
+ */
+async function inTransaction<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T> {
+  try {
+    return await db.transaction(work);
+  } catch (error) {
+    const cause = error instanceof DrizzleQueryError ? error.cause : error;
+    const code = typeof cause === "object" && cause !== null && "code" in cause ? cause.code : null;
+    throw code === "23505" ? new ConflictError("Please try again") : error;
+  }
+}
+
+/**
+ * Authorizes `action` on the item's list and returns the item locked `FOR UPDATE`. Lock order as in
+ * `requireTaskRole`: membership first, then the row. An unknown or malformed id, a list the user is
+ * not a member of, or an item deleted meanwhile → NotFoundError("Shopping item").
+ */
+async function requireItemRole(
+  tx: Tx,
+  userId: string,
+  itemId: string,
+  action: Action,
+): Promise<ItemRow> {
+  if (!uuid.safeParse(itemId).success) throw new NotFoundError("Shopping item");
+  // Unlocked: list_id never changes, and locking the item here would precede the membership.
+  const [ref] = await tx
+    .select({ listId: shoppingItems.listId })
+    .from(shoppingItems)
+    .where(eq(shoppingItems.id, itemId));
+  if (!ref) throw new NotFoundError("Shopping item");
+  try {
+    await requireRole(tx, userId, ref.listId, action);
+  } catch (error) {
+    throw error instanceof NotFoundError ? new NotFoundError("Shopping item") : error;
+  }
+  const [item] = await tx
+    .select(itemColumns)
+    .from(shoppingItems)
+    .where(eq(shoppingItems.id, itemId))
+    .for("update");
+  if (!item) throw new NotFoundError("Shopping item");
+  return item;
+}
+
+/** The list's open items in list order, and its bought ones newest first (spec E04). */
 export async function listShoppingItems(
-  _db: Db,
-  _userId: string,
-  _listId: string,
-): Promise<unknown[]> {
-  throw new NotImplementedError("listShoppingItems");
+  db: Db,
+  userId: string,
+  listId: string,
+): Promise<ShoppingListView> {
+  return inTransaction(db, async (tx) => {
+    await requireRole(tx, userId, listId, "read");
+    // `desc` puts NULLs first: the open items, in list order, then the bought ones, newest first.
+    const rows = await tx
+      .select(itemColumns)
+      .from(shoppingItems)
+      .where(eq(shoppingItems.listId, listId))
+      .orderBy(desc(shoppingItems.checkedAt), byPosition, asc(shoppingItems.id));
+    return {
+      open: rows.filter((row) => !row.checked).map(itemView),
+      bought: rows.filter((row) => row.checked).map(itemView),
+    };
+  });
 }
+
+/**
+ * Adds an item above the list's first one (A6), so it shows next to the add field. Not under a
+ * list lock: two adds that pick the same key end with one 409 (unique position, spec Edge Cases),
+ * and the client sends its own adds one at a time.
+ */
 export async function addShoppingItem(
-  _db: Db,
-  _userId: string,
-  _input: { title: string; listId?: string },
-): Promise<unknown> {
-  throw new NotImplementedError("addShoppingItem");
+  db: Db,
+  userId: string,
+  listId: string,
+  input: unknown,
+): Promise<ShoppingItemView> {
+  const { title } = shoppingItemInput.parse(input);
+  return inTransaction(db, async (tx) => {
+    await requireRole(tx, userId, listId, "write");
+    const [first] = await tx
+      .select({ position: shoppingItems.position })
+      .from(shoppingItems)
+      .where(eq(shoppingItems.listId, listId))
+      .orderBy(byPosition)
+      .limit(1);
+    const [row] = await tx
+      .insert(shoppingItems)
+      .values({ listId, title, position: positionBetween(null, first?.position ?? null) })
+      .returning(itemColumns);
+    return itemView(row!);
+  });
 }
-export async function setShoppingItemChecked(
-  _db: Db,
-  _userId: string,
-  _id: string,
-  _checked: boolean,
-): Promise<unknown> {
-  throw new NotImplementedError("setShoppingItemChecked");
+
+/**
+ * Changes an item's text and/or marks it bought or open again. The position is never written, so
+ * an undo puts the item back where it was. Marking it in the state it already has keeps its time.
+ */
+export async function updateShoppingItem(
+  db: Db,
+  userId: string,
+  itemId: string,
+  input: unknown,
+): Promise<ShoppingItemView> {
+  const { title, bought } = shoppingItemPatch.parse(input);
+  return inTransaction(db, async (tx) => {
+    const item = await requireItemRole(tx, userId, itemId, "write");
+    const changes: Partial<typeof shoppingItems.$inferInsert> = {};
+    if (title !== undefined) changes.title = title;
+    if (bought !== undefined && bought !== item.checked) {
+      changes.checked = bought;
+      changes.checkedAt = bought ? new Date() : null;
+    }
+    if (Object.keys(changes).length === 0) return itemView(item);
+    const [row] = await tx
+      .update(shoppingItems)
+      .set(changes)
+      .where(eq(shoppingItems.id, item.id))
+      .returning(itemColumns);
+    return itemView(row!);
+  });
 }
-export async function deleteShoppingItem(_db: Db, _userId: string, _id: string): Promise<void> {
-  throw new NotImplementedError("deleteShoppingItem");
+
+/** Deletes an item, with no confirmation (spec E04). */
+export async function deleteShoppingItem(db: Db, userId: string, itemId: string): Promise<null> {
+  return inTransaction(db, async (tx) => {
+    const item = await requireItemRole(tx, userId, itemId, "write");
+    await tx.delete(shoppingItems).where(eq(shoppingItems.id, item.id));
+    return null;
+  });
 }
