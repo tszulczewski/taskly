@@ -2416,3 +2416,21 @@ describe("purchases linked to tasks (spec E04, Phase 2)", () => {
     );
   });
 });
+
+describe("a completion refused because a purchase was added elsewhere (spec E04, review)", () => {
+  it("says why in the row, and the refetch shows the marker", async () => {
+    const klej = { id: crypto.randomUUID(), title: "Klej" };
+    handlers.set(`PUT ${taskUrl(seal.id)}/completion`, () => {
+      serverTasks = [tile, { ...seal, pendingPurchases: [klej], requiresPurchase: true }];
+      return fail(409, "conflict", "The purchases changed. Check and confirm again.");
+    });
+    await renderLoaded();
+    await click(screen.getByRole("checkbox", { name: "Complete “Seal the bath”" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toBe(
+        "The purchases changed. Check and confirm again.",
+      ),
+    );
+    await waitFor(() => expect(screen.getByText("To buy")).toBeTruthy());
+  });
+});

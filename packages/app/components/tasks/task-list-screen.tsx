@@ -25,6 +25,7 @@ import {
   PLACE_LIMIT,
   placeNameError,
   type PlaceView,
+  PURCHASES_CHANGED_MESSAGE,
   TASK_COMPLETED_MESSAGE,
 } from "@taskly/core";
 import { useQueryClient } from "@tanstack/react-query";
@@ -77,6 +78,10 @@ interface RowText {
   text: string;
 }
 
+/** A 409 because the purchases to settle changed meanwhile (spec E04). */
+const isPurchasesChanged = (error: unknown) =>
+  error instanceof ApiError && error.status === 409 && error.message === PURCHASES_CHANGED_MESSAGE;
+
 /** A 409 because the task was completed meanwhile (spec E03, Q3). */
 const isTaskCompleted = (error: unknown) =>
   error instanceof ApiError && error.status === 409 && error.message === TASK_COMPLETED_MESSAGE;
@@ -114,7 +119,11 @@ export function TaskListScreen({ listId }: { listId: string }) {
   // put the row back, and the row says so.
   const changeFailed = (error: unknown, { id, title }: { id: string; title: string }) => {
     if (isNotFound(error)) setGoneId(id);
-    else setRowError({ taskId: id, text: text.changeFailed(title) });
+    // A completion this screen thought had nothing to settle: another device added a purchase. The
+    // refetch shows it, and the next tick asks (spec E04).
+    else if (isPurchasesChanged(error)) {
+      setRowError({ taskId: id, text: translateMessage(locale, PURCHASES_CHANGED_MESSAGE) });
+    } else setRowError({ taskId: id, text: text.changeFailed(title) });
   };
   const setCompleted = useSetCompleted(listId, { onError: changeFailed });
   const toggleMarker = useToggleMarker(listId, { onError: changeFailed });
