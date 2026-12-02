@@ -210,6 +210,7 @@ export const shoppingListViewSchema = z.object({
   bought: z.array(shoppingItemViewSchema),
 });
 export type ShoppingListView = z.infer<typeof shoppingListViewSchema>;
+export const deleteShoppingItemResponseSchema = z.null();
 
 const emailField = z.email("Enter a valid email address.");
 
