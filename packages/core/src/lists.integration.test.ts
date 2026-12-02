@@ -5,7 +5,14 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { requireRole } from "./access";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
-import { createList, deleteList, ensureDefaultList, listsForUser, renameList } from "./lists";
+import {
+  createList,
+  deleteList,
+  ensureDefaultList,
+  ensureShoppingList,
+  listsForUser,
+  renameList,
+} from "./lists";
 import { createTask, deleteTask } from "./tasks";
 import type { Tx } from "./types";
 
@@ -276,6 +283,26 @@ describe.skipIf(!url)("lists service (real PostgreSQL)", () => {
         .from(schema.lists)
         .where(and(eq(schema.lists.id, id), eq(schema.lists.defaultForUserId, user)));
       expect(row).toEqual({ kind: "project" });
+    });
+  });
+
+  describe("ensureShoppingList (spec E04)", () => {
+    it("gives two concurrent first calls one shopping list, separate from the task list", async () => {
+      const user = await newUser("shop");
+      const projectList = await ensureDefaultList(db, user);
+
+      const [a, b] = await Promise.all([
+        ensureShoppingList(db, user),
+        ensureShoppingList(db, user),
+      ]);
+
+      expect(a).toBe(b);
+      expect(a).not.toBe(projectList);
+      await expect(ensureDefaultList(db, user)).resolves.toBe(projectList);
+      expect(await listsForUser(db, user)).toEqual([
+        { id: projectList, name: "My renovation", kind: "project", role: "owner" },
+        { id: a, name: "Shopping", kind: "shopping", role: "owner" },
+      ]);
     });
   });
 

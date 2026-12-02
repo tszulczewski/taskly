@@ -42,6 +42,8 @@ export const createListInput = z.object({ name: z.string().trim().min(1).max(100
 
 /** The name `ensureDefaultList` stores for a user's default list; the app's English heading of `/`. */
 export const DEFAULT_LIST_NAME = "My renovation";
+/** The stored name of a user's shopping list; the app shows its own heading, not this. */
+export const SHOPPING_LIST_NAME = "Shopping";
 
 const TITLE_MAX = 200;
 const DESCRIPTION_MAX = 2000;

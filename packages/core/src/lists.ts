@@ -1,8 +1,8 @@
 import { schema } from "@taskly/db";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { requireRole } from "./access";
-import { ConflictError, NotImplementedError } from "./errors";
-import { createListInput, DEFAULT_LIST_NAME, type Role } from "./schemas";
+import { ConflictError } from "./errors";
+import { createListInput, DEFAULT_LIST_NAME, type Role, SHOPPING_LIST_NAME } from "./schemas";
 import type { Db, DbOrTx, Tx } from "./types";
 
 export type ListSummaryRow = { id: string; name: string; kind: "project" | "shopping"; role: Role };
@@ -83,25 +83,36 @@ export async function deleteList(db: Db, userId: string, listId: string): Promis
   });
 }
 
-async function findDefaultListId(db: DbOrTx, userId: string): Promise<string | undefined> {
+type ListKind = ListSummaryRow["kind"];
+
+async function findDefaultListId(
+  db: DbOrTx,
+  userId: string,
+  kind: ListKind,
+): Promise<string | undefined> {
   const [list] = await db
     .select({ id: schema.lists.id })
     .from(schema.lists)
-    .where(and(eq(schema.lists.defaultForUserId, userId), eq(schema.lists.kind, "project")));
+    .where(and(eq(schema.lists.defaultForUserId, userId), eq(schema.lists.kind, kind)));
   return list?.id;
 }
 
 /**
- * The user's default project list id, created with an owner membership on the first call.
- * The session user is the authorization. Concurrent first calls return the same list.
+ * The user's own list of `kind`, created with an owner membership on the first call. The session
+ * user is the authorization. Concurrent first calls return the same list.
  */
-export async function ensureDefaultList(db: Db, userId: string): Promise<string> {
-  const existing = await findDefaultListId(db, userId);
+async function ensureOwnList(
+  db: Db,
+  userId: string,
+  kind: ListKind,
+  name: string,
+): Promise<string> {
+  const existing = await findDefaultListId(db, userId, kind);
   if (existing) return existing;
   return db.transaction(async (tx) => {
     const [created] = await tx
       .insert(schema.lists)
-      .values({ name: DEFAULT_LIST_NAME, kind: "project", defaultForUserId: userId })
+      .values({ name, kind, defaultForUserId: userId })
       // Must match the partial unique index lists_default_for_user_kind_uq, predicate included.
       .onConflictDoNothing({
         target: [schema.lists.defaultForUserId, schema.lists.kind],
@@ -113,11 +124,16 @@ export async function ensureDefaultList(db: Db, userId: string): Promise<string>
       return created.id;
     }
     // The conflicting row was committed by the other call, so this new statement sees it.
-    return (await findDefaultListId(tx, userId))!;
+    return (await findDefaultListId(tx, userId, kind))!;
   });
 }
 
-/** The user's global shopping list id; created on first use. */
-export async function ensureShoppingList(_db: Db, _userId: string): Promise<string> {
-  throw new NotImplementedError("ensureShoppingList");
+/** The user's default project list id; created on the first call. */
+export async function ensureDefaultList(db: Db, userId: string): Promise<string> {
+  return ensureOwnList(db, userId, "project", DEFAULT_LIST_NAME);
+}
+
+/** The user's global shopping list id (spec E04); created on first use. */
+export async function ensureShoppingList(db: Db, userId: string): Promise<string> {
+  return ensureOwnList(db, userId, "shopping", SHOPPING_LIST_NAME);
 }
