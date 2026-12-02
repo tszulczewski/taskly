@@ -19,7 +19,10 @@ Filed 2026-10-16 with `om-backlog` through `om-prepare-issue`. Each issue carrie
 | E03-S01 | #20 | The owner can complete and reopen tasks and subtasks | medium, medium | E01-S02 |
 | E03-S02 | #21 | The owner sees future expenses as one min–max range | medium, high | E01-S01, E03-S01 |
 | E03-S03 | #47 | The owner sees what still has no estimate and can add one from future expenses | medium, high | E03-S02 |
-| E04 | #14 | Later (parked) | low, low | none |
+| E04 | #113 | Shopping list linked to tasks | medium, high | #111 |
+| E04-S01 | #114 | The owner keeps one shopping list with quick add from a phone | medium, high | #111 |
+| E04-S02 | #115 | The owner adds a purchase from a task and sees which tasks need one | medium, high | E04-S01 |
+| E05 | #14 | Later (parked) | low, low | none |
 
 Open points left in the issue bodies at filing are closed. Subtask nesting depth (one level), editing and deleting tasks, rejecting min above max, and spaces as their own entity rather than lists were settled by spec E01 (`implemented/2026-10-16-tasks-and-subtasks.md`); how spaces are created and whether subtasks reorder were decided on 2026-11-03 (below). E03 (#20, #21, #47) is implemented by spec E03 (`implemented/2026-11-03-completion-and-future-expenses.md`; PRs #56, #58, #62). E02 (#18, #19, #17, #83) is implemented by spec E02 (`implemented/2026-11-03-order-markers-and-spaces.md`; #69 markers; #70 places and #72 reorder, landed on `main` in #75; #86 places while adding a task).
 
@@ -48,3 +51,7 @@ The owner requested choosing/creating places before Add for tasks and subtasks a
 ## 2026-11-16 — #19 split
 
 #75 (merged as 711b12f) landed E02 Phases 2–3 and closed #19 with AC1–AC10. AC11–AC18 from the note above moved to the new story E02-S04 #83, on the owner's decision. The epic #12 stays open until #83 ships; E01 #11 and E03 #13 were closed with all their stories done.
+
+## 2026-12-02 — new E04 (shopping list), parked epic renumbered E05
+
+Source: brief `briefs/2026-12-02-shopping-list.md` (om-brainstorm with the owner). After daily use of version 1 the owner named three gaps: the shopping list, a Polish UI and a more visible "Add places". The phone-friendly quick shopping list in the product brief’s post-version-1 scope left the parked epic and became the new E04 #113, extended with a link to tasks (E04-S01 #114, E04-S02 #115). Everything else in the old parked E04 stays parked under E05, on the same issue #14 (renumbered). Two standalone issues outside any epic ship before E04: #111 Polish UI translation (decision 8 of 2026-11-03: translate at the end of version 1), #112 "Add places" as a framed chip. The E04 spec is not written yet; the owner decides when to start it.
