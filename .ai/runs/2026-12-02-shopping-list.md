@@ -50,7 +50,7 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 - [x] 2.4 addPurchase and route — f1fd88d
 - [x] 2.5 Purchase-aware delete and complete — 743be83
 - [x] 2.6 UI for purchases — 02416e4
-- [ ] 2.7 App wiring for purchases
+- [x] 2.7 App wiring for purchases — 1be7261
 - [ ] 2.8 Browser test for purchases
 - [ ] 2.9 Archive the Delta
 
