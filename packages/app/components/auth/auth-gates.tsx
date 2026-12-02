@@ -2,6 +2,7 @@ import "server-only";
 import { getEnv } from "@taskly/core/server";
 import { SignUpClosed } from "@taskly/ui";
 import { connection } from "next/server";
+import { getAppText } from "../../lib/server-text";
 import { redirectIfSignedIn } from "../../lib/session";
 import { SignInForm } from "./sign-in-form";
 import { SignUpForm } from "./sign-up-form";
@@ -21,5 +22,6 @@ export async function SignInGate() {
 
 /** The dynamic part of `/sign-up`; render it inside `<Suspense>`. */
 export async function SignUpGate() {
-  return (await signUpOpenForVisitor()) ? <SignUpForm /> : <SignUpClosed signInHref="/sign-in" />;
+  if (await signUpOpenForVisitor()) return <SignUpForm />;
+  return <SignUpClosed signInHref="/sign-in" text={(await getAppText()).ui.signUpClosed} />;
 }

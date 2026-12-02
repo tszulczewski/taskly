@@ -4,42 +4,10 @@ import { useLayoutEffect, useState } from "react";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../../components/ui/menu";
-import {
-  defaultThemeToggleText,
-  plThemeToggleText,
-  ThemeToggle,
-  type Theme,
-  type ThemeToggleText,
-} from "./theme-toggle";
+import { defaultAppHeaderText, type AppHeaderText } from "./text";
+import { ThemeToggle, type Theme } from "./theme-toggle";
 
-export interface AppHeaderText extends ThemeToggleText {
-  appName: string;
-  signOut: string;
-  signOutThisDevice: string;
-  signOutOtherDevices: string;
-  signOutFailed: string;
-  signOutOtherDevicesFailed: string;
-}
-
-export const defaultAppHeaderText: AppHeaderText = {
-  ...defaultThemeToggleText,
-  appName: "Taskly",
-  signOut: "Sign out",
-  signOutThisDevice: "Sign out of this device",
-  signOutOtherDevices: "Sign out of other devices",
-  signOutFailed: "Could not sign out. Try again.",
-  signOutOtherDevicesFailed: "Could not sign out other devices. Try again.",
-};
-
-export const plAppHeaderText: AppHeaderText = {
-  ...plThemeToggleText,
-  appName: "Taskly",
-  signOut: "Wyloguj się",
-  signOutThisDevice: "Wyloguj się na tym urządzeniu",
-  signOutOtherDevices: "Wyloguj się na innych urządzeniach",
-  signOutFailed: "Nie udało się wylogować. Spróbuj ponownie.",
-  signOutOtherDevicesFailed: "Nie udało się wylogować innych urządzeń. Spróbuj ponownie.",
-};
+export type { AppHeaderText };
 
 type Failure = "signOutFailed" | "signOutOtherDevicesFailed";
 

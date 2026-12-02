@@ -1,19 +1,7 @@
 import { Link } from "../../components/ui/link";
+import { defaultSignUpClosedText, type SignUpClosedText } from "./text";
 
-export interface SignUpClosedText {
-  message: string;
-  signIn: string;
-}
-
-export const defaultSignUpClosedText: SignUpClosedText = {
-  message: "Sign-up is closed. Ask the owner of this Taskly.",
-  signIn: "Sign in",
-};
-
-export const plSignUpClosedText: SignUpClosedText = {
-  message: "Rejestracja jest zamknięta. Poproś o dostęp właściciela tego Taskly.",
-  signIn: "Zaloguj się",
-};
+export type { SignUpClosedText };
 
 export interface SignUpClosedProps {
   signInHref: string;

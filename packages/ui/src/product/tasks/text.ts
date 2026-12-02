@@ -1,6 +1,32 @@
 import { polishCount } from "../../lib/polish-plural";
 import type { SortableText } from "./sortable";
-import { defaultTaskFieldsText, plTaskFieldsText, type TaskFieldsText } from "./task-fields";
+
+export interface TaskFieldsText {
+  description: string;
+  estimate: string;
+  amount: string;
+  upTo: string;
+  currency: string;
+  optional: string;
+}
+
+export const defaultTaskFieldsText: TaskFieldsText = {
+  description: "Description",
+  estimate: "Estimate",
+  amount: "Amount",
+  upTo: "up to",
+  currency: "zł",
+  optional: "(optional)",
+};
+
+export const plTaskFieldsText: TaskFieldsText = {
+  description: "Opis",
+  estimate: "Szacunek",
+  amount: "Kwota",
+  upTo: "do",
+  currency: "zł",
+  optional: "(opcjonalnie)",
+};
 
 /** Every string the task components show; the app passes `plTaskText` or `defaultTaskText`. */
 export interface TaskText extends TaskFieldsText, SortableText {

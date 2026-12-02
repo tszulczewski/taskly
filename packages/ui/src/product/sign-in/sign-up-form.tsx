@@ -7,45 +7,12 @@ import { Input } from "../../components/ui/input";
 import { Link } from "../../components/ui/link";
 import { PasswordInput } from "../../components/ui/password-input";
 import { useForm, type FieldErrors, type SubmitResult } from "../../lib/use-form";
+import { defaultSignUpFormText, type SignUpFormText } from "./text";
+
+export type { SignUpFormText };
 
 export type SignUpField = "name" | "email" | "password";
 export type SignUpValues = Record<SignUpField, string>;
-
-export interface SignUpFormText {
-  name: string;
-  email: string;
-  password: string;
-  passwordHint: string;
-  showPassword: string;
-  submit: string;
-  submitting: string;
-  signIn: string;
-  unexpectedError: string;
-}
-
-export const defaultSignUpFormText: SignUpFormText = {
-  name: "Name",
-  email: "Email",
-  password: "Password",
-  passwordHint: "At least 10 characters",
-  showPassword: "Show password",
-  submit: "Create account",
-  submitting: "Creating account…",
-  signIn: "Sign in",
-  unexpectedError: "Something went wrong. Try again.",
-};
-
-export const plSignUpFormText: SignUpFormText = {
-  name: "Imię",
-  email: "E-mail",
-  password: "Hasło",
-  passwordHint: "Co najmniej 10 znaków",
-  showPassword: "Pokaż hasło",
-  submit: "Załóż konto",
-  submitting: "Zakładanie konta…",
-  signIn: "Zaloguj się",
-  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
-};
 
 export interface SignUpFormProps {
   /** Field messages from the shared schema (`signUpInput`). */

@@ -40,7 +40,7 @@ export const estimateViewSchema = z
 
 export const createListInput = z.object({ name: z.string().trim().min(1).max(100) });
 
-/** The name `ensureDefaultList` gives a user's default list; also the `/` heading when it failed. */
+/** The name `ensureDefaultList` stores for a user's default list; the app's English heading of `/`. */
 export const DEFAULT_LIST_NAME = "My renovation";
 
 const TITLE_MAX = 200;

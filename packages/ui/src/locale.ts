@@ -1,25 +1,21 @@
 import { defaultExpensesText, type ExpensesText, plExpensesText } from "./product/expenses/text";
 import { defaultPlaceText, type PlaceText, plPlaceText } from "./product/places/text";
-import {
-  type AppHeaderText,
-  defaultAppHeaderText,
-  plAppHeaderText,
-} from "./product/shell/app-header";
+import { type AppHeaderText, defaultAppHeaderText, plAppHeaderText } from "./product/shell/text";
 import {
   defaultSignInFormText,
   plSignInFormText,
   type SignInFormText,
-} from "./product/sign-in/sign-in-form";
+} from "./product/sign-in/text";
 import {
   defaultSignUpClosedText,
   plSignUpClosedText,
   type SignUpClosedText,
-} from "./product/sign-in/sign-up-closed";
+} from "./product/sign-in/text";
 import {
   defaultSignUpFormText,
   plSignUpFormText,
   type SignUpFormText,
-} from "./product/sign-in/sign-up-form";
+} from "./product/sign-in/text";
 import { defaultTaskText, plTaskText, type TaskText } from "./product/tasks/text";
 
 /** Polish is the main language, English the second (Q5); the browser picks one (decision L3). */

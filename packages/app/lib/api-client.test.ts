@@ -8,6 +8,7 @@ import {
 } from "@taskly/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AUTH_MESSAGES, AUTH_TIMEOUT_MS, ApiError, apiCall, authCall } from "./api-client";
+import { appText } from "./text";
 
 function mockFetch(body: unknown, status = 200, raw = false) {
   const fetchMock = vi.fn(
@@ -277,8 +278,21 @@ describe("authCall", () => {
       invalidCredentials: "Email or password is incorrect.",
       accountNotCreated: "Could not create the account.",
       checkDetails: "Check your details and try again.",
-      signOutFailed: "Could not sign out. Try again.",
       generic: "Something went wrong. Try again.",
+    });
+  });
+
+  it("writes its messages in the texts it is given", async () => {
+    const polish = appText.pl.auth;
+    const fail = (path: "/api/auth/sign-in/email") =>
+      authCall(path, { email: "a@b.pl", password: "x" }, polish).catch((error: unknown) => error);
+    stubResponse(json({ code: "INVALID_EMAIL_OR_PASSWORD" }), 401);
+    expect(await fail("/api/auth/sign-in/email")).toMatchObject({
+      message: "E-mail lub hasło jest nieprawidłowe.",
+    });
+    stubResponse(json(null), 429, { "X-Retry-After": "7" });
+    expect(await fail("/api/auth/sign-in/email")).toMatchObject({
+      message: "Za dużo prób. Spróbuj ponownie za 7 s.",
     });
   });
 

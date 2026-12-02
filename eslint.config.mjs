@@ -147,6 +147,12 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-syntax": ["error", fetchCall] },
   },
   { settings: { next: { rootDir: "packages/app" } } },
+  {
+    // The rule matches hrefs against the app's routes, and every one-segment path matches
+    // `app/[lang]`. The design system cannot import `next/link` (see above), so it does not apply.
+    files: ["packages/ui/**/*.{ts,tsx}"],
+    rules: { "@next/next/no-html-link-for-pages": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

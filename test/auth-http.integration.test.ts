@@ -75,7 +75,7 @@ describe("auth over HTTP (sign-up closed)", () => {
 
   /** A client-side navigation's Flight request (`RSC: 1`), as the App Router sends it. */
   async function flightGet(path: string, cookie: string) {
-    const headers = { rsc: "1", cookie };
+    const headers = { rsc: "1", cookie, "accept-language": "en" };
     const res = await fetch(`${app.url}${path}`, { headers, redirect: "manual" });
     if (res.status !== 307) return res;
     // Next validates the `_rsc` cache-busting search param of Flight requests and redirects to
@@ -272,7 +272,11 @@ describe("auth over HTTP (sign-up closed)", () => {
     const aged = new Date(Date.now() + 28 * DAY_MS);
     await setExpiresAt(token, aged);
 
-    const doc = await fetch(`${app.url}/`, { headers: { cookie }, redirect: "manual" });
+    const doc = await fetch(`${app.url}/`, {
+      // English, so the heading is the one this test checks (a request without a language is Polish).
+      headers: { cookie, "accept-language": "en" },
+      redirect: "manual",
+    });
     expect(doc.status).toBe(200);
     const html = await doc.text();
     expect(html).toContain(HEADING);

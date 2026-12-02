@@ -46,8 +46,6 @@ export {
   type SignInFormProps,
   type SignInFormText,
   type SignInValues,
-  defaultSignInFormText,
-  plSignInFormText,
 } from "./product/sign-in/sign-in-form";
 export {
   SignUpForm,
@@ -55,32 +53,38 @@ export {
   type SignUpFormProps,
   type SignUpFormText,
   type SignUpValues,
-  defaultSignUpFormText,
-  plSignUpFormText,
 } from "./product/sign-in/sign-up-form";
 export {
   SignUpClosed,
   type SignUpClosedProps,
   type SignUpClosedText,
-  defaultSignUpClosedText,
-  plSignUpClosedText,
 } from "./product/sign-in/sign-up-closed";
+export {
+  defaultSignInFormText,
+  defaultSignUpClosedText,
+  defaultSignUpFormText,
+  plSignInFormText,
+  plSignUpClosedText,
+  plSignUpFormText,
+} from "./product/sign-in/text";
 export {
   ThemeToggle,
   type Theme,
   type ThemeToggleProps,
   type ThemeToggleText,
-  defaultThemeToggleText,
-  plThemeToggleText,
 } from "./product/shell/theme-toggle";
 export {
   AppHeader,
   type AppHeaderProps,
   type AppHeaderText,
   type SignOutOtherDevicesResult,
-  defaultAppHeaderText,
-  plAppHeaderText,
 } from "./product/shell/app-header";
+export {
+  defaultAppHeaderText,
+  defaultThemeToggleText,
+  plAppHeaderText,
+  plThemeToggleText,
+} from "./product/shell/text";
 export { AppShell, type AppShellProps } from "./product/shell/app-shell";
 export type {
   Marker,

@@ -35,6 +35,7 @@ UI pages and API Route Handlers. Project-wide rules and the Task Router: root `A
 
 ## Routes and client
 
+- **Language (#111, decision L3):** pages live under `app/[lang]`; `proxy.ts` sets the browser's language (`Accept-Language`, Polish by default) on each page request as the `x-taskly-locale` header, and the `beforeFiles` rewrites in `next.config.ts` serve `/{lang}/…` for it, so URLs carry no language. Do not rewrite from the proxy: its request URL says `localhost`, so on a server bound to 127.0.0.1 the rewrite counts as external and loops through the proxy. An unknown path lands on `app/[lang]/[...rest]` and gets the translated `not-found.tsx`. Every user-visible string comes from `lib/text.ts` (`appText`, with the design system's `uiText`), in both Polish and English: `getAppText()` in Server Components, `useAppText()` in client ones. Messages from `core` or the server are translated at this edge with `translateMessage` / `translateResult`, never in `core`.
 - **Routes** are wiring only: parse → `requireUser` → call core → envelope, wrapped in `apiHandler` (no inline try/catch). Envelope: `{ ok: true, data }` / `{ ok: false, error: { code, message, fieldErrors? } }`.
 - **Client:** server state only via TanStack Query (optimistic updates, rollback); the single fetch helper `packages/app/lib/api-client.ts` is the only `fetch('/api…')` call site; one SSE hook; reorder sends only `{afterId, beforeId}`.
 - **PWA:** web app manifest + service worker (e.g. Serwist).

@@ -1,25 +1,10 @@
 import { Moon, Sun } from "lucide-react";
 import { RadioGroup, RadioGroupSegment } from "../../components/ui/radio-group";
+import { defaultThemeToggleText, type ThemeToggleText } from "./text";
+
+export type { ThemeToggleText };
 
 export type Theme = "dark" | "light";
-
-export interface ThemeToggleText {
-  label: string;
-  dark: string;
-  light: string;
-}
-
-export const defaultThemeToggleText: ThemeToggleText = {
-  label: "Theme",
-  dark: "Dark",
-  light: "Light",
-};
-
-export const plThemeToggleText: ThemeToggleText = {
-  label: "Motyw",
-  dark: "Ciemny",
-  light: "Jasny",
-};
 
 export interface ThemeToggleProps {
   value: Theme;

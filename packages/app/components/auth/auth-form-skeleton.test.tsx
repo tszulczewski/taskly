@@ -6,7 +6,7 @@ import { AuthFormSkeleton, type AuthFormSkeletonVariant } from "./auth-form-skel
 afterEach(cleanup);
 
 function renderVariant(variant: AuthFormSkeletonVariant) {
-  const { container } = render(<AuthFormSkeleton variant={variant} />);
+  const { container } = render(<AuthFormSkeleton variant={variant} label="Loading…" />);
   const root = container.querySelector('[data-slot="auth-form-skeleton"]');
   if (!(root instanceof HTMLElement)) throw new Error("skeleton root not rendered");
   const fields = [...root.querySelectorAll('[data-slot="auth-form-skeleton-field"]')];

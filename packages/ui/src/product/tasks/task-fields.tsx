@@ -13,34 +13,8 @@ import { Textarea } from "../../components/ui/textarea";
 import { TextAction } from "../../components/ui/text-action";
 import { cn } from "../../lib/cn";
 import type { useForm } from "../../lib/use-form";
+import type { TaskFieldsText } from "./text";
 import type { TaskField } from "./types";
-
-export interface TaskFieldsText {
-  description: string;
-  estimate: string;
-  amount: string;
-  upTo: string;
-  currency: string;
-  optional: string;
-}
-
-export const defaultTaskFieldsText: TaskFieldsText = {
-  description: "Description",
-  estimate: "Estimate",
-  amount: "Amount",
-  upTo: "up to",
-  currency: "zł",
-  optional: "(optional)",
-};
-
-export const plTaskFieldsText: TaskFieldsText = {
-  description: "Opis",
-  estimate: "Szacunek",
-  amount: "Kwota",
-  upTo: "do",
-  currency: "zł",
-  optional: "(opcjonalnie)",
-};
 
 type TaskFormState = ReturnType<typeof useForm<TaskField>>;
 
