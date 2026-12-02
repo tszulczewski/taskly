@@ -242,11 +242,11 @@ Proposed mockups (illustrative, not accepted designs): see the PR evidence comme
 - **API:** additive only. The new optional fields keep the previous request shapes valid.
 - **Design system:** no new component. A `RadioGroup` inside `ConfirmDialog`'s description, a new marker variant, nav `Link`s in `AppHeader`. The design-system doc's tables gain rows for the shopping components and the Markers or Complete dialog usage.
 - **Threat model:** new routes and a new owner-scoped resource. Update `.ai/docs/security/threat-model.md` (isolation per list membership, no title leak through `link`).
-- **Product direction (owner):** `product-brief.md` Scope still lists the shopping list under "Later". Moving it to the current scope is the owner's edit, not part of this spec.
+- **Product direction (owner):** the owner moved the shopping list from "Later" into the current scope on 2026-12-02 (`product-brief.md` D28, Scope).
 
 ## 📝 Decisions in play
 
-- **D01** — the shopping list comes after the task list. Version 1 is done, so it's now in scope (owner, 2026-12-02). No superseding row is needed; the brief's Scope wording is the owner's to update.
+- **D01** — the shopping list comes after the task list. Version 1 is done, so it's now in scope (owner, 2026-12-02), recorded as **D28** in `product-brief.md`.
 - **D02** — single user first. Sharing (E05) is not built, but the list-membership model keeps it possible.
 - **R09, R11** — the completion cascade covers subtasks' purchases, and reopening restores nothing.
 - **N02** — no sharing or invitations.
@@ -263,7 +263,7 @@ The brief and the owner's answers in #113–#115 already settle scope, the conte
 | A3 | Whose list gets a purchase added from a task, and who sees the link? (brief question) | The actor's own list. The link title shows only to members of the task's list | Fits "the owner's own list" (brief) and fails closed for E05. |
 | A4 | Purchases changed while a dialog is open? (brief question) | The client sends the ids it showed. The server compares them under row locks and answers 409 on a mismatch, and the dialog refreshes | Never acts on an item the user didn't see. Reuses the existing 409 pattern. |
 | A5 | The three choices of #115 AC5 in the design system | One `ConfirmDialog`: a `RadioGroup` (Oznacz jako kupione, the default / Usuń z listy) + Ukończ / Anuluj | No new component or `ConfirmDialog` prop; the design system forbids a general-purpose Dialog. It costs one extra tap compared with three buttons. |
-| A6 | Where new items go, and is there reordering? | Top of the open items; no reordering in E04 | Keeps a just-added item next to the field on a phone (Keep / Todoist pattern). `position` keeps a later reorder possible. |
+| A6 | Where new items go, and is there reordering? | Top of the open items; no reordering in E04 | Keeps a just-added item next to the field on a phone (Keep / Todoist pattern). `position` keeps a later reorder possible. Confirmed by the owner, 2026-12-02. |
 | A7 | Does the completion dialog also apply to a subtask completed alone? | Yes, the same dialog without the subtask sentence | #115 AC4 says "same for a subtask" for delete. Consistent behavior. |
 | A8 | Can a purchase be added to a completed row? | No (409 `TASK_COMPLETED_MESSAGE`; menu item hidden) | Matches "no subtask under a completed task" (E03 Q3). A completed task has nothing to block. |
 | A9 | Navigation to the list | Two `Link`s in the top bar (Zadania / Zakupy) | The design system forbids tabs and bottom navigation; AC5 of #114 asks for one tap. |
