@@ -2,7 +2,10 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { LOCALE_HEADER } from "./lib/locale";
 import { securityHeaders } from "./lib/security-headers";
+
+const localeHeader = [{ type: "header" as const, key: LOCALE_HEADER, value: "(?<locale>pl|en)" }];
 
 const repoRoot = path.join(import.meta.dirname, "../..");
 
@@ -39,5 +42,17 @@ export default function config(phase: string): NextConfig {
     ...nextConfig,
     // Every response, page and API alike (threat T-07); `proxy.ts` adds the per-request CSP.
     headers: async () => [{ source: "/:path*", headers: securityHeaders() }],
+    // A page in the language `proxy.ts` picked (decision L3), served from `app/[lang]` with the
+    // address unchanged. Only the proxy sets the header, and only on pages.
+    rewrites: async () => ({
+      beforeFiles: [
+        // In this order: a rewritten path is matched against the later rules too, so `/` first would
+        // become `/pl` and then `/pl/pl`.
+        { source: "/:path+", has: localeHeader, destination: "/:locale/:path+" },
+        { source: "/", has: localeHeader, destination: "/:locale" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    }),
   };
 }

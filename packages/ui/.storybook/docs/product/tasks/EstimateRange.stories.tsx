@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { EstimateRange } from "../../../../src";
+import { EstimateRange, plTaskText } from "../../../../src";
 import { withDocFrame } from "../../../blocks/DocFrame";
 import { DoDont, Narrow, Stack, StateRow } from "../../../blocks/Primitives";
 import { curtainRods, longTask, wholeBathroom } from "../../../blocks/task-data";
@@ -70,7 +70,7 @@ export const Narrow320: Story = {
   ),
 };
 
-export const Polish: Story = { args: { value: null, emptyText: "Bez szacunku" } };
+export const Polish: Story = { args: { value: null, emptyText: plTaskText.noEstimate } };
 
 export const DoAndDont: Story = {
   render: () => (

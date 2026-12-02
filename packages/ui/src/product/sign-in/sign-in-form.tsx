@@ -7,29 +7,12 @@ import { Input } from "../../components/ui/input";
 import { Link } from "../../components/ui/link";
 import { PasswordInput } from "../../components/ui/password-input";
 import { useForm, type FieldErrors, type SubmitResult } from "../../lib/use-form";
+import { defaultSignInFormText, type SignInFormText } from "./text";
+
+export type { SignInFormText };
 
 export type SignInField = "email" | "password";
 export type SignInValues = Record<SignInField, string>;
-
-export interface SignInFormText {
-  email: string;
-  password: string;
-  showPassword: string;
-  submit: string;
-  submitting: string;
-  signUp: string;
-  unexpectedError: string;
-}
-
-const defaultText: SignInFormText = {
-  email: "Email",
-  password: "Password",
-  showPassword: "Show password",
-  submit: "Sign in",
-  submitting: "Signing in…",
-  signUp: "Create an account",
-  unexpectedError: "Something went wrong. Try again.",
-};
 
 export interface SignInFormProps {
   /** Field messages from the shared schema (`signInInput`). */
@@ -43,7 +26,7 @@ export interface SignInFormProps {
 
 /** Email and password, "Sign in", and "Create an account" while sign-up is open (sign-in spec). */
 export function SignInForm({ validate, onSubmit, signUpHref, text }: SignInFormProps) {
-  const t = { ...defaultText, ...text };
+  const t = { ...defaultSignInFormText, ...text };
   const form = useForm<SignInField>({
     initialValues: { email: "", password: "" },
     validate,

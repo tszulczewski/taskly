@@ -1,15 +1,10 @@
 import { Moon, Sun } from "lucide-react";
 import { RadioGroup, RadioGroupSegment } from "../../components/ui/radio-group";
+import { defaultThemeToggleText, type ThemeToggleText } from "./text";
+
+export type { ThemeToggleText };
 
 export type Theme = "dark" | "light";
-
-export interface ThemeToggleText {
-  label: string;
-  dark: string;
-  light: string;
-}
-
-const defaultText: ThemeToggleText = { label: "Theme", dark: "Dark", light: "Light" };
 
 export interface ThemeToggleProps {
   value: Theme;
@@ -23,7 +18,7 @@ export interface ThemeToggleProps {
  * words stay as the segments' names (R02.11: the top bar narrows to the name and icons).
  */
 export function ThemeToggle({ value, onValueChange, text }: ThemeToggleProps) {
-  const t = { ...defaultText, ...text };
+  const t = { ...defaultThemeToggleText, ...text };
   return (
     <RadioGroup
       aria-label={t.label}

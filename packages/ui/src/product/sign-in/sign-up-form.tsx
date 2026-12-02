@@ -7,33 +7,12 @@ import { Input } from "../../components/ui/input";
 import { Link } from "../../components/ui/link";
 import { PasswordInput } from "../../components/ui/password-input";
 import { useForm, type FieldErrors, type SubmitResult } from "../../lib/use-form";
+import { defaultSignUpFormText, type SignUpFormText } from "./text";
+
+export type { SignUpFormText };
 
 export type SignUpField = "name" | "email" | "password";
 export type SignUpValues = Record<SignUpField, string>;
-
-export interface SignUpFormText {
-  name: string;
-  email: string;
-  password: string;
-  passwordHint: string;
-  showPassword: string;
-  submit: string;
-  submitting: string;
-  signIn: string;
-  unexpectedError: string;
-}
-
-const defaultText: SignUpFormText = {
-  name: "Name",
-  email: "Email",
-  password: "Password",
-  passwordHint: "At least 10 characters",
-  showPassword: "Show password",
-  submit: "Create account",
-  submitting: "Creating account…",
-  signIn: "Sign in",
-  unexpectedError: "Something went wrong. Try again.",
-};
 
 export interface SignUpFormProps {
   /** Field messages from the shared schema (`signUpInput`). */
@@ -47,7 +26,7 @@ export interface SignUpFormProps {
 
 /** Name, email and password for the owner's account, shown only while sign-up is open (Q1, Q4). */
 export function SignUpForm({ validate, onSubmit, signInHref, text }: SignUpFormProps) {
-  const t = { ...defaultText, ...text };
+  const t = { ...defaultSignUpFormText, ...text };
   const form = useForm<SignUpField>({
     initialValues: { name: "", email: "", password: "" },
     validate,

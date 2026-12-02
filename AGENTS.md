@@ -59,7 +59,7 @@ Full rules and rationale: `.ai/docs/engineering-standards.md` — read it before
 
 ### Testing (mandatory)
 
-- **Every new feature must be 100% covered by unit tests** (statements, branches, functions, lines). `npm test` runs Vitest with coverage and **fails below 100%** (thresholds in `vitest.config.mts`). A feature is not done, and a PR must not be opened, until `npm test` passes. Never lower the thresholds or widen the coverage `exclude` list to get green; only framework glue with no logic (`app/layout.tsx`, `app/page.tsx`) is excluded, and it is covered by the browser integration tests instead. Bug fixes ship a regression test.
+- **Every new feature must be 100% covered by unit tests** (statements, branches, functions, lines). `npm test` runs Vitest with coverage and **fails below 100%** (thresholds in `vitest.config.mts`). A feature is not done, and a PR must not be opened, until `npm test` passes. Never lower the thresholds or widen the coverage `exclude` list to get green; only framework glue with no logic (`app/[lang]/layout.tsx`, `app/[lang]/page.tsx`) is excluded, and it is covered by the browser integration tests instead. Bug fixes ship a regression test.
 - Unit tests (`*.test.ts[x]`, next to the code) must not touch the network or a database; mock external modules. Components use `// @vitest-environment jsdom`.
 - New user-facing pages/flows get an integration test (`test/AGENTS.md`).
 

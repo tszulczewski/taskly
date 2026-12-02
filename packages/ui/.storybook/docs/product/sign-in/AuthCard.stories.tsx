@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { AuthCard, SignInForm, SignUpClosed, Surface } from "../../../../src";
+import { AuthCard, plSignInFormText, SignInForm, SignUpClosed, Surface } from "../../../../src";
 import { answer, validateSignIn } from "../../../blocks/fake-api";
 import { DoDont } from "../../../blocks/Primitives";
 
@@ -45,12 +45,7 @@ export const Polish: Story = {
       <SignInForm
         validate={validateSignIn}
         onSubmit={answer({ ok: true })}
-        text={{
-          email: "E-mail",
-          password: "Hasło",
-          showPassword: "Pokaż hasło",
-          submit: "Zaloguj się",
-        }}
+        text={plSignInFormText}
       />
     </AuthCard>
   ),

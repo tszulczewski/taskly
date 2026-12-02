@@ -1,7 +1,34 @@
+import { polishCount } from "../../lib/polish-plural";
 import type { SortableText } from "./sortable";
-import { defaultTaskFieldsText, type TaskFieldsText } from "./task-fields";
 
-/** Every string the task components show; pass a `Partial` to translate (stories: Polish). */
+export interface TaskFieldsText {
+  description: string;
+  estimate: string;
+  amount: string;
+  upTo: string;
+  currency: string;
+  optional: string;
+}
+
+export const defaultTaskFieldsText: TaskFieldsText = {
+  description: "Description",
+  estimate: "Estimate",
+  amount: "Amount",
+  upTo: "up to",
+  currency: "zł",
+  optional: "(optional)",
+};
+
+export const plTaskFieldsText: TaskFieldsText = {
+  description: "Opis",
+  estimate: "Szacunek",
+  amount: "Kwota",
+  upTo: "do",
+  currency: "zł",
+  optional: "(opcjonalnie)",
+};
+
+/** Every string the task components show; the app passes `plTaskText` or `defaultTaskText`. */
 export interface TaskText extends TaskFieldsText, SortableText {
   title: string;
   newTask: string;
@@ -139,4 +166,84 @@ export const defaultTaskText: TaskText = {
     `Complete “${title}” and its ${openSubtasks === 1 ? "open subtask" : `${openSubtasks} open subtasks`}?`,
   completeDescription: "Reopening the task later does not reopen its subtasks.",
   completeConfirm: "Complete task",
+};
+
+const subtasks = { one: "podzadanie", few: "podzadania", many: "podzadań" };
+const openSubtasks = {
+  one: "otwarte podzadanie",
+  few: "otwarte podzadania",
+  many: "otwartych podzadań",
+};
+
+/** Polish, the product's main language (Q5): the **ty** form and the glossary (design system, Content). */
+export const plTaskText: TaskText = {
+  ...plTaskFieldsText,
+  title: "Tytuł",
+  newTask: "Nowe zadanie",
+  newSubtask: "Nowe podzadanie",
+  add: "Dodaj",
+  adding: "Dodawanie…",
+  save: "Zapisz",
+  saving: "Zapisywanie…",
+  cancel: "Anuluj",
+  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
+  noEstimate: "Bez szacunku",
+  pending: "Zapisywanie…",
+  subtaskCount: (count) => polishCount(count, subtasks),
+  unestimatedSubtasks: (count) => `${polishCount(count, subtasks)} bez szacunku`,
+  sumOfSubtasks: "Suma podzadań:",
+  sumNone: "jeszcze bez szacunku",
+  sumHint: "Zmień kwoty w podzadaniach.",
+  moreActions: (title) => `Więcej akcji dla „${title}”`,
+  editTask: (title) => `Edytuj „${title}”`,
+  subtasksOf: (title) => `Podzadania „${title}”`,
+  addSubtask: "Dodaj podzadanie",
+  edit: "Edytuj",
+  delete: "Usuń",
+  list: "Zadania",
+  loading: "Wczytywanie zadań…",
+  loadError: "Nie udało się wczytać zadań.",
+  retry: "Spróbuj ponownie",
+  retrying: "Ponawianie…",
+  emptyTitle: "Nie masz jeszcze zadań.",
+  emptyBody: "Dodaj pierwszą rzecz do zrobienia.",
+  deleteTitle: (title, count) =>
+    count === 0
+      ? `Usunąć „${title}”?`
+      : count === 1
+        ? `Usunąć „${title}” i jego podzadanie?`
+        : `Usunąć „${title}” i jego ${polishCount(count, subtasks)}?`,
+  deleteConfirm: "Usuń zadanie",
+  deleting: "Usuwanie…",
+  deleteError: "Nie udało się usunąć zadania. Spróbuj ponownie.",
+  important: "Ważne",
+  urgent: "Pilne",
+  places: "Miejsca…",
+  addPlaces: "Dodaj miejsca",
+  addPlacesTo: (title) => `Dodaj miejsca do „${title}”`,
+  newTaskPlaces: "Miejsca nowego zadania",
+  newSubtaskPlaces: "Miejsca nowego podzadania",
+  chosenPlaces: "Wybrane miejsca",
+  deletedPlace: "Usunięte miejsce",
+  removeDeletedPlace: "Usuń usunięte miejsce",
+  placeUnavailable: "Wybrane miejsce zostało usunięte. Usuń je i dodaj jeszcze raz.",
+  moveUp: "Przesuń w górę",
+  moveDown: "Przesuń w dół",
+  dragHandle: (title) => `Przesuń „${title}”`,
+  sortable: "wiersz do przesunięcia",
+  dragInstructions:
+    "Aby przesunąć zadanie, naciśnij Spację lub Enter, przesuń je strzałkami w górę i w dół, a potem znowu naciśnij Spację lub Enter. Escape anuluje.",
+  pickedUp: (title) => `Podniesiono „${title}”.`,
+  movedOver: (title, overTitle) => `„${title}” jest teraz na miejscu „${overTitle}”.`,
+  dropped: (title, overTitle) => `Przesunięto „${title}” na miejsce „${overTitle}”.`,
+  cancelled: (title) => `Anulowano przesuwanie „${title}”.`,
+  complete: (title) => `Ukończ „${title}”`,
+  subtaskProgress: (done, total) => `${done}/${total}`,
+  subtaskProgressLabel: (done, total) => `Ukończone podzadania: ${done} z ${total}`,
+  completeTitle: (title, open) =>
+    open === 1
+      ? `Ukończyć „${title}” i jego otwarte podzadanie?`
+      : `Ukończyć „${title}” i jego ${polishCount(open, openSubtasks)}?`,
+  completeDescription: "Ponowne otwarcie zadania nie otworzy jego podzadań.",
+  completeConfirm: "Ukończ zadanie",
 };

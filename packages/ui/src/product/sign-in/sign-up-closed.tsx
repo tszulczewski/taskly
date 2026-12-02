@@ -1,21 +1,20 @@
 import { Link } from "../../components/ui/link";
+import { defaultSignUpClosedText, type SignUpClosedText } from "./text";
+
+export type { SignUpClosedText };
 
 export interface SignUpClosedProps {
   signInHref: string;
-  message?: string;
-  signIn?: string;
+  text?: Partial<SignUpClosedText>;
 }
 
 /** What `/sign-up` shows while sign-up is closed: no form, one sentence and the way back (Q1). */
-export function SignUpClosed({
-  signInHref,
-  message = "Sign-up is closed. Ask the owner of this Taskly.",
-  signIn = "Sign in",
-}: SignUpClosedProps) {
+export function SignUpClosed({ signInHref, text }: SignUpClosedProps) {
+  const t = { ...defaultSignUpClosedText, ...text };
   return (
     <div data-slot="sign-up-closed" className="flex flex-col items-start gap-group">
-      <p>{message}</p>
-      <Link href={signInHref}>{signIn}</Link>
+      <p>{t.message}</p>
+      <Link href={signInHref}>{t.signIn}</Link>
     </div>
   );
 }

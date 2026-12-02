@@ -18,13 +18,15 @@ const layouts: Record<AuthFormSkeletonVariant, SkeletonLayout> = {
 
 export interface AuthFormSkeletonProps {
   variant: AuthFormSkeletonVariant;
+  /** Read out while the form loads ("Loading…"); the bars themselves are hidden. */
+  label: string;
 }
 
 /**
  * Inside `AuthCard` while the visitor's session is checked: the fields, hint, button and footer
  * link of that page's form, as high as the real ones, so the card does not jump when it arrives.
  */
-export function AuthFormSkeleton({ variant }: AuthFormSkeletonProps) {
+export function AuthFormSkeleton({ variant, label }: AuthFormSkeletonProps) {
   const { fields, footerLink } = layouts[variant];
   return (
     <div
@@ -42,7 +44,7 @@ export function AuthFormSkeleton({ variant }: AuthFormSkeletonProps) {
       <Skeleton className="min-h-control wide:w-1/3" />
       {footerLink ? <Skeleton className="w-1/3" /> : null}
       <span role="status" className="sr-only">
-        Loading…
+        {label}
       </span>
     </div>
   );

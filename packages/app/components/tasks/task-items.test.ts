@@ -2,6 +2,7 @@ import { estimateMessages, type TaskView } from "@taskly/core";
 import type { TaskFormValues } from "@taskly/ui";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../lib/api-client";
+import { appText } from "../../lib/text";
 import {
   applyCompletion,
   applyMarker,
@@ -9,7 +10,6 @@ import {
   applyPlace,
   hasTask,
   isPlaceNotFound,
-  PLACE_TEXT,
   placeSubmitError,
   withPlaceDeleted,
   withPlaceUpdated,
@@ -21,7 +21,6 @@ import {
   subtaskAdded,
   subtaskDeleted,
   submitError,
-  TASK_SCREEN_TEXT,
   titleOf,
   toCreateInput,
   toEstimate,
@@ -32,6 +31,9 @@ import {
   validateEstimate,
   validateTaskForm,
 } from "./task-items";
+
+const TASK_SCREEN_TEXT = appText.en.taskScreen;
+const PLACE_TEXT = appText.en.placeScreen;
 
 const NBSP = "\u00a0";
 const pln = (text: string) => text.replaceAll("_", NBSP);
@@ -445,13 +447,16 @@ describe("subtaskAdded", () => {
     const bathroom = view("Bathroom", { estimate: own });
     const prime = subtask("Prime");
     const answer = { ...bathroom, estimate: null, unestimatedSubtasks: 1, subtasks: [prime] };
-    expect(subtaskAdded([bathroom], answer)).toEqual({ id: prime.id, notice: sumStarted });
+    expect(subtaskAdded([bathroom], answer, TASK_SCREEN_TEXT)).toEqual({
+      id: prime.id,
+      notice: sumStarted,
+    });
   });
 
   it("does not count a subtask still pending as one the task had", () => {
     const bathroom = view("Bathroom", { estimate: own, subtasks: [subtask("Grout", "pending-9")] });
     const prime = subtask("Prime");
-    expect(subtaskAdded([bathroom], { ...bathroom, subtasks: [prime] })).toEqual({
+    expect(subtaskAdded([bathroom], { ...bathroom, subtasks: [prime] }, TASK_SCREEN_TEXT)).toEqual({
       id: prime.id,
       notice: sumStarted,
     });
@@ -461,12 +466,14 @@ describe("subtaskAdded", () => {
     const first = subtask("Prime");
     const second = subtask("Paint");
     const summed = view("Bathroom", { estimate: own, subtasks: [first] });
-    expect(subtaskAdded([summed], { ...summed, subtasks: [first, second] })).toEqual({
+    expect(
+      subtaskAdded([summed], { ...summed, subtasks: [first, second] }, TASK_SCREEN_TEXT),
+    ).toEqual({
       id: second.id,
       notice: undefined,
     });
     const unpriced = view("Bathroom");
-    expect(subtaskAdded([unpriced], { ...unpriced, subtasks: [first] })).toEqual({
+    expect(subtaskAdded([unpriced], { ...unpriced, subtasks: [first] }, TASK_SCREEN_TEXT)).toEqual({
       id: first.id,
       notice: undefined,
     });
@@ -476,15 +483,21 @@ describe("subtaskAdded", () => {
     const first = subtask("Prime");
     const second = subtask("Paint");
     const bathroom = view("Bathroom", { estimate: own, subtasks: [first, second] });
-    expect(subtaskAdded([], bathroom)).toEqual({ id: second.id, notice: undefined });
-    expect(subtaskAdded([bathroom], bathroom)).toEqual({ id: undefined, notice: undefined });
+    expect(subtaskAdded([], bathroom, TASK_SCREEN_TEXT)).toEqual({
+      id: second.id,
+      notice: undefined,
+    });
+    expect(subtaskAdded([bathroom], bathroom, TASK_SCREEN_TEXT)).toEqual({
+      id: undefined,
+      notice: undefined,
+    });
   });
 });
 
 describe("subtaskDeleted", () => {
   it("announces the task's own estimate when its last subtask went", () => {
     const back = view("Bathroom", { estimate: { minGrosze: 100_000, maxGrosze: 200_000 } });
-    expect(subtaskDeleted(back)).toBe(
+    expect(subtaskDeleted(back, TASK_SCREEN_TEXT)).toBe(
       pln("The estimate of “Bathroom” is back to your amount: 1_000–2_000_zł."),
     );
   });
@@ -501,13 +514,14 @@ describe("subtaskDeleted", () => {
       places: [],
       position: "a0",
     };
-    expect(subtaskDeleted(null)).toBeUndefined();
+    expect(subtaskDeleted(null, TASK_SCREEN_TEXT)).toBeUndefined();
     expect(
       subtaskDeleted(
         view("Bathroom", { estimate: { minGrosze: 1, maxGrosze: 1 }, subtasks: [left] }),
+        TASK_SCREEN_TEXT,
       ),
     ).toBeUndefined();
-    expect(subtaskDeleted(view("Bathroom"))).toBeUndefined();
+    expect(subtaskDeleted(view("Bathroom"), TASK_SCREEN_TEXT)).toBeUndefined();
   });
 });
 
@@ -655,29 +669,37 @@ describe("Add estimate", () => {
 
   it("shows a refusal: the deleted notice, a 409's message, the amounts' errors, or a retry", () => {
     const values = amounts("100", "200");
-    expect(addEstimateError(new ApiError(404, "not_found", "Task not found"), values)).toEqual({
+    expect(
+      addEstimateError(new ApiError(404, "not_found", "Task not found"), values, TASK_SCREEN_TEXT),
+    ).toEqual({
       ok: false,
       formError: TASK_SCREEN_TEXT.deleted,
     });
     const conflict = new ApiError(409, "conflict", "A task with subtasks takes its estimate");
-    expect(addEstimateError(conflict, values)).toEqual({ ok: false, formError: conflict.message });
+    expect(addEstimateError(conflict, values, TASK_SCREEN_TEXT)).toEqual({
+      ok: false,
+      formError: conflict.message,
+    });
     const invalid = (fieldErrors: Record<string, string[]>) =>
       new ApiError(400, "validation_error", "Invalid input", fieldErrors);
     expect(
       addEstimateError(
         invalid({ "estimate.minGrosze": ["Low"], "estimate.maxGrosze": ["High"] }),
         values,
+        TASK_SCREEN_TEXT,
       ),
     ).toEqual({ ok: false, fieldErrors: { amount: "Low", upTo: "High" } });
-    expect(addEstimateError(invalid({ estimate: ["Bad"] }), values)).toEqual({
+    expect(addEstimateError(invalid({ estimate: ["Bad"] }), values, TASK_SCREEN_TEXT)).toEqual({
       ok: false,
       fieldErrors: { amount: "Bad" },
     });
-    expect(addEstimateError(invalid({ "estimate.maxGrosze": ["High"] }), values)).toEqual({
+    expect(
+      addEstimateError(invalid({ "estimate.maxGrosze": ["High"] }), values, TASK_SCREEN_TEXT),
+    ).toEqual({
       ok: false,
       fieldErrors: { upTo: "High" },
     });
-    expect(addEstimateError(new TypeError("Failed to fetch"), values)).toEqual({
+    expect(addEstimateError(new TypeError("Failed to fetch"), values, TASK_SCREEN_TEXT)).toEqual({
       ok: false,
       formError: TASK_SCREEN_TEXT.saveFailed,
     });

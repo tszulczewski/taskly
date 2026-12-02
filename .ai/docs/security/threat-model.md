@@ -46,7 +46,7 @@ Multi-tenancy: there are no tenants. The list is the unit of access. `requireRol
 | Application | Entry point | Auth required | Notes |
 | --- | --- | --- | --- |
 | app | `GET/POST /api/auth/[...all]` (sign-in, sign-up, sign-out, session) | no | Better Auth; rate limit per client IP, in memory (`packages/core/src/auth.ts:32`): sign-in 5 per 60 s, other paths per T-03; origin check against `BETTER_AUTH_URL` |
-| app | `GET /`, `/sign-in`, `/sign-up` (pages) | `/` yes | `requireSessionUser` redirects to `/sign-in`; page reads never renew the session |
+| app | `GET /`, `/sign-in`, `/sign-up` (pages; rendered from `app/[lang]`, reached by a `next.config.ts` rewrite on a language header that only `proxy.ts` sets (a client-sent one is dropped) from `Accept-Language`, only ever `pl` or `en`; `/pl/…` typed directly is a 404) | `/` yes | `requireSessionUser` redirects to `/sign-in`; page reads never renew the session |
 | app | `GET`, `POST /api/lists/{listId}/tasks` | yes | `requireRole` read / write; the POST body's `placeIds` (at most 20 UUIDs) resolve only to places of an owner of the list, locked with the task's write; any other id → 404 and nothing is written (#83) |
 | app | `GET /api/lists/{listId}/future-expenses` | yes | `requireRole` read |
 | app | `PATCH`, `DELETE /api/tasks/{taskId}`; `PUT /api/tasks/{taskId}/completion` | yes | `requireTaskRole` write; task → list → membership |
@@ -182,6 +182,7 @@ The "How we verify" column, grouped by method.
 
 ## Changelog
 
+- 2026-12-02 Entry points: pages render under `app/[lang]`; `proxy.ts` picks `pl` or `en` from `Accept-Language` and passes it in a request header it alone sets (a client-sent one is dropped; a fixed set, so `Accept-Language` never reaches a path), and a `next.config.ts` rewrite serves `/{lang}/…` from it; API routes get no language and are not rewritten. No new route, role or data (#111)
 - 2026-11-23 T-06: "Sign out of other devices" in the header menu (Better Auth `revoke-other-sessions`); HSTS at Apache and the cookie flags check in the runbook; the cookie's flags tested on the production build (#78)
 - 2026-11-26 T-07: per-request nonce CSP from `proxy.ts` with hashes for the two fixed shell scripts, no `'unsafe-inline'` on `script-src`; Cache Components kept; every page partially prerendered; memory and latency cost recorded (#101)
 - 2026-11-23 CSP, `X-Frame-Options`, `nosniff` and `Referrer-Policy` on every response, `react/no-danger` lint rule (#79); T-07 records the inline-script allowance Cache Components force
