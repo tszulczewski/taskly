@@ -24,9 +24,12 @@ Re-scope the parked E04 with the owner: what goes into the next epic, what stays
 - Docs only; no code, so the rest of the gate does not apply.
 
 ## Problems / open questions
-- To confirm with the owner before implementation: #111 keep English as the browser-picked second language (L3) or Polish only; #112 frame only "Add places" or the place tags too; #115 completion/deletion of a main task covering its subtasks' purchases (assumption from R09).
 - `product-brief.md` is not updated yet (Scope "Later" still lists the shopping list); left for the owner, since it holds decisions that need their approval.
-- The local `main` checkout has a stale staged `CHANGELOG.md` draft (superseded by #110) and an untracked run log `2026-11-24-changelog-v0-1-0.md`; left untouched.
+- The untracked local run log `2026-11-24-changelog-v0-1-0.md` stays in the main checkout (it calls itself a local record).
+
+## Follow-up (same day)
+- Owner answered the three questions: #111 Polish main with English from the browser (L3); #112 frame only the "Add places" button; #115 the dialogs cover the subtasks' purchases too. Recorded in the issue bodies.
+- Local `main` cleaned: stale staged `CHANGELOG.md` draft dropped (superseded by #110), brief copy removed, fast-forwarded to `origin/main`.
 
 ## Lessons recorded (links into .ai/lessons.md)
 None.
