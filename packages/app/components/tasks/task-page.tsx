@@ -1,6 +1,6 @@
 import "server-only";
-import { DEFAULT_LIST_NAME } from "@taskly/core";
 import { openDefaultList } from "../../lib/default-list";
+import { getAppText } from "../../lib/server-text";
 import { requireSessionUser } from "../../lib/session";
 import { AppShell } from "../shell/app-shell";
 import { TaskListScreen } from "./task-list-screen";
@@ -13,11 +13,12 @@ import { TaskPageFailed } from "./task-page-failed";
 export async function TaskPage() {
   const user = await requireSessionUser();
   const listId = await openDefaultList(user.id);
+  const t = await getAppText();
   return (
     <AppShell>
       <div className="flex flex-col gap-between-groups">
         {/* The default list's name: no screen renames it yet, so it is known without the list. */}
-        <h1 className="text-heading font-strong">{DEFAULT_LIST_NAME}</h1>
+        <h1 className="text-heading font-strong">{t.listName}</h1>
         {listId === null ? <TaskPageFailed /> : <TaskListScreen listId={listId} />}
       </div>
     </AppShell>

@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Locale } from "../../lib/locale";
+import { appText } from "../../lib/text";
+import { LocaleProvider } from "../locale-provider";
 
 const user = { id: "u1", name: "Ala" };
 const requireSessionUser = vi.fn();
@@ -10,6 +13,8 @@ const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 
 vi.mock("../../lib/session", () => ({ requireSessionUser }));
 vi.mock("../../lib/default-list", () => ({ openDefaultList }));
+const page = vi.hoisted(() => ({ locale: "en" as Locale }));
+vi.mock("../../lib/server-text", () => ({ getAppText: async () => appText[page.locale] }));
 vi.mock("../auth/use-sign-out", () => ({
   useSignOut: () => signOut,
   useSignOutOtherDevices: () => vi.fn(),
@@ -29,12 +34,13 @@ afterEach(() => {
   vi.clearAllMocks();
   requireSessionUser.mockReset();
   openDefaultList.mockReset();
+  page.locale = "en";
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
 });
 
 async function renderPage() {
-  render(await TaskPage());
+  render(<LocaleProvider locale={page.locale}>{await TaskPage()}</LocaleProvider>);
   return screen.getByRole("main");
 }
 
@@ -102,6 +108,17 @@ describe("TaskPage", () => {
       });
       expect(signOut).toHaveBeenCalledOnce();
       expect(router.refresh).not.toHaveBeenCalled();
+    });
+
+    it("speaks Polish on a Polish page: heading, error, retry and the shell", async () => {
+      page.locale = "pl";
+      const main = await renderFailed();
+      expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe("Mój remont");
+      const alert = within(main).getByRole("alert");
+      expect(alert.textContent).toContain("Nie udało się otworzyć twoich zadań.");
+      expect(within(alert).getByRole("button", { name: "Spróbuj ponownie" })).toBeDefined();
+      expect(screen.getByRole("button", { name: "Wyloguj się" })).toBeDefined();
+      expect(screen.getByRole("radio", { name: "Jasny" })).toBeDefined();
     });
 
     it("still switches the theme", async () => {

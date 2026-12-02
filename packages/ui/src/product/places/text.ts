@@ -1,6 +1,6 @@
 import type { PlaceColor } from "./types";
 
-/** Every string the place components show; pass a `Partial` to translate. */
+/** Every string the place components show; the app passes `plPlaceText` or `defaultPlaceText`. */
 export interface PlaceText {
   placesFor: (title: string) => string;
   noPlaces: string;
@@ -69,4 +69,44 @@ export const defaultPlaceText: PlaceText = {
   deleting: "Deleting…",
   deleteError: "Could not delete the place. Try again.",
   unexpectedError: "Something went wrong. Try again.",
+};
+
+/** Polish (Q5); place names are the owner's data and are never translated (D26). */
+export const plPlaceText: PlaceText = {
+  placesFor: (title) => `Miejsca dla „${title}”`,
+  noPlaces: "Nie masz jeszcze miejsc.",
+  loading: "Wczytywanie miejsc…",
+  loadFailed: "Nie udało się wczytać miejsc.",
+  retry: "Spróbuj ponownie",
+  retrying: "Ponawianie…",
+  newPlace: "Nowe miejsce",
+  create: "Utwórz",
+  creating: "Tworzenie…",
+  color: "Kolor",
+  colorNames: {
+    1: "Niebieski",
+    2: "Ochra",
+    3: "Terakota",
+    4: "Zielony",
+    5: "Fioletowy",
+    6: "Różowy",
+    7: "Oliwkowy",
+    8: "Śliwkowy",
+    9: "Morski",
+    10: "Łupkowy",
+  },
+  atLimit: "Możesz mieć najwyżej 20 miejsc. Usuń jedno, żeby dodać kolejne.",
+  editPlaces: "Edytuj miejsca",
+  back: "Wróć do wyboru",
+  edit: "Edytuj",
+  editPlace: (name) => `Edytuj ${name}`,
+  name: "Nazwa",
+  save: "Zapisz",
+  saving: "Zapisywanie…",
+  cancel: "Anuluj",
+  deletePlace: "Usuń miejsce",
+  deleteQuestion: (name) => `Usunąć „${name}”? Zniknie ze wszystkich zadań.`,
+  deleting: "Usuwanie…",
+  deleteError: "Nie udało się usunąć miejsca. Spróbuj ponownie.",
+  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
 };

@@ -30,6 +30,7 @@ import type {
 } from "@taskly/ui";
 import { ApiError } from "../../lib/api-client";
 import { firstFieldErrors } from "../../lib/form-errors";
+import type { TaskScreenText } from "../../lib/text";
 
 // Server ids are UUIDs (`taskViewSchema`), so an id with this prefix can only be a temporary row.
 export const PENDING_PREFIX = "pending-";
@@ -42,27 +43,6 @@ export const PENDING_PREFIX = "pending-";
 export function isPendingTaskId(id: string): boolean {
   return id.startsWith(PENDING_PREFIX);
 }
-
-/** The screen's own texts (spec E01, UI/UX); the rest come from the design system. */
-export const TASK_SCREEN_TEXT = {
-  addFailed: "Could not add the task. Try again.",
-  saveFailed: "Could not save the task. Try again.",
-  deleted: "This task was deleted. The list has been refreshed.",
-  /** Roll-up messages (spec E01, Q1), shown in the parent's row. */
-  sumStarted: (title: string) =>
-    `The estimate of “${title}” is now the sum of its subtasks. Your amount is kept and comes back if you delete all subtasks.`,
-  sumBack: (title: string, amount: string) =>
-    `The estimate of “${title}” is back to your amount: ${amount}.`,
-  /** A refused completion or reopen, after the row went back (spec E03, s04.28). */
-  changeFailed: (title: string) => `Could not save “${title}”. It is back as it was.`,
-  /** A refused or failed move, after the row went back (spec E02, s04.24). */
-  moveFailed: (title: string) => `Could not move “${title}”. It is back where it was.`,
-  /** A subtask add refused because its task was completed meanwhile (spec E03, Q3). */
-  addToCompleted: (title: string, taskTitle: string) =>
-    `Could not add “${title}”. “${taskTitle}” is completed.`,
-  /** An add refused with 404 Place: a chosen place was deleted meanwhile (spec E02, #83). */
-  placeGone: "A place you chose no longer exists. Check the places, then add again.",
-} as const;
 
 type EstimateView = TaskView["estimate"];
 
@@ -242,6 +222,7 @@ export function toUpdateInput(
 export function subtaskAdded(
   before: readonly TaskView[],
   parent: TaskView,
+  text: TaskScreenText,
 ): { id: string | undefined; notice: string | undefined } {
   const previous = before.find((task) => task.id === parent.id);
   const known = new Set(previous?.subtasks.map((subtask) => subtask.id));
@@ -250,7 +231,7 @@ export function subtaskAdded(
     previous !== undefined && savedSubtasks(previous).length === 0 && previous.estimate !== null;
   return {
     id: added.at(-1)?.id,
-    notice: startsSum ? TASK_SCREEN_TEXT.sumStarted(parent.title) : undefined,
+    notice: startsSum ? text.sumStarted(parent.title) : undefined,
   };
 }
 
@@ -259,10 +240,10 @@ export function subtaskAdded(
  * no subtask left and its own estimate is back. `null` (a task was deleted) and a parent that
  * never had an estimate of its own give none.
  */
-export function subtaskDeleted(parent: TaskView | null): string | undefined {
+export function subtaskDeleted(parent: TaskView | null, text: TaskScreenText): string | undefined {
   if (parent === null || parent.subtasks.length > 0 || parent.estimate === null) return undefined;
   const { minGrosze, maxGrosze } = parent.estimate;
-  return TASK_SCREEN_TEXT.sumBack(parent.title, formatPlnRange(minGrosze, maxGrosze));
+  return text.sumBack(parent.title, formatPlnRange(minGrosze, maxGrosze));
 }
 
 /** True when the list contains this task or subtask. */
@@ -322,12 +303,6 @@ export function submitError(
   return { ok: false, formError: fallback };
 }
 
-/** The place forms' own failures; the picker's other texts come from the design system. */
-export const PLACE_TEXT = {
-  createFailed: "Could not create the place. Try again.",
-  saveFailed: "Could not save the place. Try again.",
-} as const;
-
 /**
  * A refused place create or edit as the picker shows it: a 409 (duplicate name, the limit) and a
  * 400 name error under the name field, anything else `fallback` above the form.
@@ -352,13 +327,10 @@ export function placeSubmitError(
 export function addEstimateError(
   error: unknown,
   values: EstimateValues,
+  text: TaskScreenText,
 ): SubmitResult<EstimateField> {
-  if (isNotFound(error)) return { ok: false, formError: TASK_SCREEN_TEXT.deleted };
-  const result = submitError(
-    error,
-    { title: "", description: "", ...values },
-    TASK_SCREEN_TEXT.saveFailed,
-  );
+  if (isNotFound(error)) return { ok: false, formError: text.deleted };
+  const result = submitError(error, { title: "", description: "", ...values }, text.saveFailed);
   if (result.fieldErrors === undefined) return result;
   const { amount, upTo } = result.fieldErrors;
   return {

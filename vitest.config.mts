@@ -24,8 +24,8 @@ export default defineConfig({
       exclude: [
         "**/*.test.{ts,tsx}",
         // Next.js page/layout glue (fonts, markup): exercised by the browser integration tests.
-        "packages/app/app/layout.tsx",
-        "packages/app/app/page.tsx",
+        "packages/app/app/\\[lang\\]/layout.tsx",
+        "packages/app/app/\\[lang\\]/page.tsx",
       ],
       thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
     },

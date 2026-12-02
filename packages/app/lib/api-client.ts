@@ -7,6 +7,7 @@ import {
   type SignInInput,
   type SignUpInput,
 } from "@taskly/core";
+import { appText, type AuthText } from "./text";
 
 export class ApiError extends Error {
   constructor(
@@ -73,32 +74,24 @@ export async function apiCall(
   return data.data;
 }
 
-/** User-facing texts for the auth forms. Raw Better Auth messages are never shown. */
-export const AUTH_MESSAGES = {
-  invalidCredentials: "Email or password is incorrect.",
-  accountNotCreated: "Could not create the account.",
-  checkDetails: "Check your details and try again.",
-  signUpClosed: "Sign-up is closed. Ask the owner of this Taskly.",
-  rateLimitedNoWait: "Too many attempts. Wait a few seconds and try again.",
-  signOutFailed: "Could not sign out. Try again.",
-  signOutOtherDevicesFailed: "Could not sign out other devices. Try again.",
-  generic: "Something went wrong. Try again.",
-} as const;
+/** The auth messages a call without its own texts uses (English). Raw Better Auth messages are never shown. */
+export const AUTH_MESSAGES = appText.en.auth;
+
+type AuthMessage = Exclude<keyof AuthText, "rateLimited">;
 
 // A Map, not an object literal, so codes such as "constructor" never hit a prototype key.
-const AUTH_CODE_MESSAGES = new Map<string, string>([
-  ["INVALID_EMAIL_OR_PASSWORD", AUTH_MESSAGES.invalidCredentials],
-  ["USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", AUTH_MESSAGES.accountNotCreated],
-  ["INVALID_SIGN_UP_INPUT", AUTH_MESSAGES.checkDetails],
-  ["PASSWORD_TOO_SHORT", AUTH_MESSAGES.checkDetails],
-  ["PASSWORD_TOO_LONG", AUTH_MESSAGES.checkDetails],
-  ["EMAIL_PASSWORD_SIGN_UP_DISABLED", AUTH_MESSAGES.signUpClosed],
+const AUTH_CODE_MESSAGES = new Map<string, AuthMessage>([
+  ["INVALID_EMAIL_OR_PASSWORD", "invalidCredentials"],
+  ["USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "accountNotCreated"],
+  ["INVALID_SIGN_UP_INPUT", "checkDetails"],
+  ["PASSWORD_TOO_SHORT", "checkDetails"],
+  ["PASSWORD_TOO_LONG", "checkDetails"],
+  ["EMAIL_PASSWORD_SIGN_UP_DISABLED", "signUpClosed"],
 ]);
 
-function rateLimitedMessage(retryAfter: string | null): string {
+function rateLimitedMessage(retryAfter: string | null, text: AuthText): string {
   const seconds = retryAfter !== null && /^\d+$/.test(retryAfter) ? Number(retryAfter) : 0;
-  if (seconds <= 0) return AUTH_MESSAGES.rateLimitedNoWait;
-  return `Too many attempts. Try again in ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+  return seconds <= 0 ? text.rateLimitedNoWait : text.rateLimited(seconds);
 }
 
 function readCode(json: unknown): string | undefined {
@@ -117,6 +110,7 @@ async function postAuth(
   path: string,
   body: SignInInput | SignUpInput | undefined,
   signal: AbortSignal,
+  text: AuthText,
 ): Promise<void> {
   let res: Response;
   try {
@@ -127,32 +121,49 @@ async function postAuth(
       signal,
     });
   } catch {
-    throw new ApiError(0, "network_error", AUTH_MESSAGES.generic);
+    throw new ApiError(0, "network_error", text.generic);
   }
   if (res.ok) return;
   if (res.status === 429) {
-    throw new ApiError(429, "rate_limited", rateLimitedMessage(res.headers.get("x-retry-after")));
+    throw new ApiError(
+      429,
+      "rate_limited",
+      rateLimitedMessage(res.headers.get("x-retry-after"), text),
+    );
   }
   const code = readCode(await readJsonSafe(res)) ?? "bad_response";
-  throw new ApiError(res.status, code, AUTH_CODE_MESSAGES.get(code) ?? AUTH_MESSAGES.generic);
+  throw new ApiError(res.status, code, text[AUTH_CODE_MESSAGES.get(code) ?? "generic"]);
 }
 
 /**
  * POSTs to a Better Auth endpoint. Resolves on success; otherwise throws an ApiError whose
- * `message` is the text to show the user. A call that does not finish within `AUTH_TIMEOUT_MS`
- * is aborted and fails with code `timeout`. Sign-in never sends `rememberMe` (spec Q8).
+ * `message` is the text to show the user, from `text` (the page's language). A call that does not
+ * finish within `AUTH_TIMEOUT_MS` is aborted and fails with code `timeout`. Sign-in never sends
+ * `rememberMe` (spec Q8).
  */
-export function authCall(path: "/api/auth/sign-in/email", body: SignInInput): Promise<void>;
-export function authCall(path: "/api/auth/sign-up/email", body: SignUpInput): Promise<void>;
+export function authCall(
+  path: "/api/auth/sign-in/email",
+  body: SignInInput,
+  text?: AuthText,
+): Promise<void>;
+export function authCall(
+  path: "/api/auth/sign-up/email",
+  body: SignUpInput,
+  text?: AuthText,
+): Promise<void>;
 export function authCall(path: "/api/auth/sign-out"): Promise<void>;
 export function authCall(path: "/api/auth/revoke-other-sessions"): Promise<void>;
-export async function authCall(path: string, body?: SignInInput | SignUpInput): Promise<void> {
+export async function authCall(
+  path: string,
+  body?: SignInInput | SignUpInput,
+  text: AuthText = AUTH_MESSAGES,
+): Promise<void> {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), AUTH_TIMEOUT_MS);
   try {
-    await postAuth(path, body, deadline.signal);
+    await postAuth(path, body, deadline.signal, text);
   } catch (error) {
-    if (deadline.signal.aborted) throw new ApiError(0, "timeout", AUTH_MESSAGES.generic);
+    if (deadline.signal.aborted) throw new ApiError(0, "timeout", text.generic);
     throw error;
   } finally {
     clearTimeout(timer);

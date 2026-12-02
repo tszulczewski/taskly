@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { useGlobals } from "storybook/preview-api";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { ThemeToggle, type Theme } from "../../../../src";
+import { plThemeToggleText, ThemeToggle, type Theme } from "../../../../src";
 import { withDocFrame } from "../../../blocks/DocFrame";
 import { Narrow, Stack, StateRow } from "../../../blocks/Primitives";
 
@@ -82,5 +82,5 @@ export const Narrow320: Story = {
 };
 
 export const Polish: Story = {
-  args: { text: { label: "Motyw", dark: "Ciemny", light: "Jasny" } },
+  args: { text: plThemeToggleText },
 };

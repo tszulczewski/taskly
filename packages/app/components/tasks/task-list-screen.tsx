@@ -23,6 +23,8 @@ import { PLACE_LIMIT, placeNameError, type PlaceView, TASK_COMPLETED_MESSAGE } f
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../lib/api-client";
 import { queryKeys } from "../../lib/query-keys";
+import { translateFieldErrors, translateMessage, translateResult } from "../../lib/text";
+import { useAppText } from "../locale-provider";
 import {
   addEstimateError,
   hasTask,
@@ -33,8 +35,6 @@ import {
   subtaskAdded,
   subtaskDeleted,
   submitError,
-  PLACE_TEXT,
-  TASK_SCREEN_TEXT,
   titleOf,
   toCreateInput,
   toEstimate,
@@ -76,6 +76,8 @@ const isTaskCompleted = (error: unknown) =>
  * task's estimate (the sum of its subtasks), which the server's answer brings.
  */
 export function TaskListScreen({ listId }: { listId: string }) {
+  const { locale, t } = useAppText();
+  const text = t.taskScreen;
   const { query: tasks, views: shown } = useTaskViews(listId);
   const expenses = useFutureExpenses(listId);
   const createTask = useCreateTask(listId);
@@ -98,14 +100,14 @@ export function TaskListScreen({ listId }: { listId: string }) {
   // put the row back, and the row says so.
   const changeFailed = (error: unknown, { id, title }: { id: string; title: string }) => {
     if (isNotFound(error)) setGoneId(id);
-    else setRowError({ taskId: id, text: TASK_SCREEN_TEXT.changeFailed(title) });
+    else setRowError({ taskId: id, text: text.changeFailed(title) });
   };
   const setCompleted = useSetCompleted(listId, { onError: changeFailed });
   const toggleMarker = useToggleMarker(listId, { onError: changeFailed });
   const moveTask = useMoveTask(listId, {
     onError: (error, { id, title }) => {
       if (isNotFound(error)) setGoneId(id);
-      else setRowError({ taskId: id, text: TASK_SCREEN_TEXT.moveFailed(title) });
+      else setRowError({ taskId: id, text: text.moveFailed(title) });
     },
   });
   const places = usePlaces();
@@ -123,7 +125,7 @@ export function TaskListScreen({ listId }: { listId: string }) {
         .getQueryData<PlaceView[]>(queryKeys.places())
         ?.some((place) => place.id === variables.placeId);
       if (cached) {
-        setRowError({ taskId: variables.id, text: TASK_SCREEN_TEXT.changeFailed(variables.title) });
+        setRowError({ taskId: variables.id, text: text.changeFailed(variables.title) });
       }
     },
   });
@@ -198,8 +200,8 @@ export function TaskListScreen({ listId }: { listId: string }) {
       setHighlightId(task.id);
       return { ok: true };
     } catch (error) {
-      if (isPlaceNotFound(error)) return { ok: false, formError: TASK_SCREEN_TEXT.placeGone };
-      return submitError(error, values, TASK_SCREEN_TEXT.addFailed);
+      if (isPlaceNotFound(error)) return { ok: false, formError: text.placeGone };
+      return translateResult(locale, submitError(error, values, text.addFailed));
     }
   };
 
@@ -214,20 +216,24 @@ export function TaskListScreen({ listId }: { listId: string }) {
     const input = toCreateInput(values, parentId, placeIds);
     try {
       const parent = await createTask.mutateAsync(input);
-      const added = subtaskAdded(before, parent);
+      const added = subtaskAdded(before, parent, text);
       setHighlightId(added.id);
       if (added.notice !== undefined) setNotice({ taskId: parent.id, text: added.notice });
       return { ok: true };
     } catch (error) {
       // The refetch shows the task completed, which closes this form; the row keeps the reason.
       if (isTaskCompleted(error)) {
-        const text = TASK_SCREEN_TEXT.addToCompleted(input.title, titleOf(before, parentId));
-        setNotice({ taskId: parentId, text });
+        setNotice({
+          taskId: parentId,
+          text: text.addToCompleted(input.title, titleOf(before, parentId)),
+        });
       }
-      if (isPlaceNotFound(error)) return { ok: false, formError: TASK_SCREEN_TEXT.placeGone };
-      if (!isNotFound(error)) return submitError(error, values, TASK_SCREEN_TEXT.addFailed);
+      if (isPlaceNotFound(error)) return { ok: false, formError: text.placeGone };
+      if (!isNotFound(error)) {
+        return translateResult(locale, submitError(error, values, text.addFailed));
+      }
       setGoneId(parentId);
-      return { ok: false, formError: TASK_SCREEN_TEXT.deleted };
+      return { ok: false, formError: text.deleted };
     }
   };
 
@@ -239,9 +245,11 @@ export function TaskListScreen({ listId }: { listId: string }) {
       await updateTask.mutateAsync({ id, input });
       return { ok: true };
     } catch (error) {
-      if (!isNotFound(error)) return submitError(error, values, TASK_SCREEN_TEXT.saveFailed);
+      if (!isNotFound(error)) {
+        return translateResult(locale, submitError(error, values, text.saveFailed));
+      }
       setGoneId(id);
-      return { ok: false, formError: TASK_SCREEN_TEXT.deleted };
+      return { ok: false, formError: text.deleted };
     }
   };
 
@@ -251,8 +259,8 @@ export function TaskListScreen({ listId }: { listId: string }) {
     startChange();
     return deleteTask.mutateAsync(id).then(
       (parent) => {
-        const text = subtaskDeleted(parent);
-        if (parent !== null && text !== undefined) setNotice({ taskId: parent.id, text });
+        const notice = subtaskDeleted(parent, text);
+        if (parent !== null && notice !== undefined) setNotice({ taskId: parent.id, text: notice });
         return true;
       },
       (error: unknown) => isNotFound(error),
@@ -272,9 +280,9 @@ export function TaskListScreen({ listId }: { listId: string }) {
     } catch (error) {
       if (isNotFound(error)) setGoneId(id);
       if (error instanceof ApiError && error.status === 409) {
-        setEstimateRefused({ taskId: id, text: error.message });
+        setEstimateRefused({ taskId: id, text: translateMessage(locale, error.message) });
       }
-      return addEstimateError(error, values);
+      return translateResult(locale, addEstimateError(error, values, text));
     }
   };
 
@@ -325,7 +333,10 @@ export function TaskListScreen({ listId }: { listId: string }) {
     },
     all: ownPlaces.map(toPlace),
     atLimit: ownPlaces.length >= PLACE_LIMIT,
-    validateName: (name, placeId) => placeNameError(name, ownPlaces, placeId),
+    validateName: (name, placeId) => {
+      const message = placeNameError(name, ownPlaces, placeId);
+      return message === undefined ? undefined : translateMessage(locale, message);
+    },
     onToggle: tickPlace,
     // Create, then tick through the list queue (the design system's create-and-tick). If the tick
     // fails, the place stays in the list unticked and the row says so.
@@ -335,7 +346,7 @@ export function TaskListScreen({ listId }: { listId: string }) {
         tickPlace(taskId, place.id, true);
         return { ok: true };
       } catch (error) {
-        return placeSubmitError(error, PLACE_TEXT.createFailed);
+        return translateResult(locale, placeSubmitError(error, t.placeScreen.createFailed));
       }
     },
     // A draft's new place: created and chosen in the form, on no task until Add (#83).
@@ -344,7 +355,7 @@ export function TaskListScreen({ listId }: { listId: string }) {
         const place = await createPlace.mutateAsync(name);
         return { ok: true, placeId: place.id };
       } catch (error) {
-        return placeSubmitError(error, PLACE_TEXT.createFailed);
+        return translateResult(locale, placeSubmitError(error, t.placeScreen.createFailed));
       }
     },
     onUpdate: async (placeId, values) => {
@@ -352,11 +363,14 @@ export function TaskListScreen({ listId }: { listId: string }) {
         await updatePlace.mutateAsync({ placeId, ...values });
         return { ok: true };
       } catch (error) {
-        return placeSubmitError(error, PLACE_TEXT.saveFailed);
+        return translateResult(locale, placeSubmitError(error, t.placeScreen.saveFailed));
       }
     },
     onDelete: (placeId) => deletePlace.mutateAsync(placeId).then(() => true),
+    text: t.ui.places,
   };
+  const validateTask = (values: TaskFormValues) =>
+    translateFieldErrors(locale, validateTaskForm(values));
 
   /** A row's item, with the message it currently has. */
   const withText = (item: TaskItem): TaskItem => ({
@@ -387,11 +401,17 @@ export function TaskListScreen({ listId }: { listId: string }) {
         unestimated={unestimated}
         onRetry={retryExpenses}
         retrying={expensesRetrying}
-        validate={validateEstimate}
+        validate={(values) => translateFieldErrors(locale, validateEstimate(values))}
         onAddEstimate={addEstimate}
+        text={t.ui.expenses}
       />
-      <QuickAdd validate={validateTaskForm} onSubmit={add} places={toDraftPlaces(placeOptions)} />
-      {goneShown ? <Alert title={TASK_SCREEN_TEXT.deleted} /> : null}
+      <QuickAdd
+        validate={validateTask}
+        onSubmit={add}
+        places={toDraftPlaces(placeOptions)}
+        text={t.ui.tasks}
+      />
+      {goneShown ? <Alert title={text.deleted} /> : null}
       {refusedShown ? <Alert title={estimateRefused.text} /> : null}
       <div ref={listRef}>
         <TaskList
@@ -399,7 +419,7 @@ export function TaskListScreen({ listId }: { listId: string }) {
           tasks={views.map((view) => withText(toTaskItem(view)))}
           onRetry={retry}
           retrying={retrying}
-          validate={validateTaskForm}
+          validate={validateTask}
           onEdit={edit}
           onAddSubtask={addSubtask}
           onDelete={remove}
@@ -408,6 +428,7 @@ export function TaskListScreen({ listId }: { listId: string }) {
           onMove={adding ? undefined : move}
           places={placeOptions}
           highlightId={highlightId}
+          text={t.ui.tasks}
         />
       </div>
     </div>

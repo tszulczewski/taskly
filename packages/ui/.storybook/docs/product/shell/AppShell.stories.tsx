@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { AppShell, EmptyState, Surface, type AppShellProps } from "../../../../src";
+import {
+  AppShell,
+  EmptyState,
+  plAppHeaderText,
+  Surface,
+  type AppShellProps,
+} from "../../../../src";
 import { DoDont } from "../../../blocks/Primitives";
 
 const meta = {
@@ -112,16 +118,7 @@ export const SessionEnded: Story = {
 
 export const Polish: Story = {
   args: {
-    text: {
-      signOut: "Wyloguj się",
-      signOutThisDevice: "Wyloguj się na tym urządzeniu",
-      signOutOtherDevices: "Wyloguj się na innych urządzeniach",
-      signOutFailed: "Nie udało się wylogować. Spróbuj ponownie.",
-      signOutOtherDevicesFailed: "Nie udało się wylogować innych urządzeń. Spróbuj ponownie.",
-      label: "Motyw",
-      dark: "Ciemny",
-      light: "Jasny",
-    },
+    text: plAppHeaderText,
   },
   render: (args) => <AppShell {...args}>{page}</AppShell>,
 };

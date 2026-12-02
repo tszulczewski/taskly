@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
-import { Button, SignUpForm, type SignUpFormProps } from "../../../../src";
+import { Button, plSignUpFormText, SignUpForm, type SignUpFormProps } from "../../../../src";
 import { withDocFrame } from "../../../blocks/DocFrame";
 import { answer, messages, validateSignUp } from "../../../blocks/fake-api";
 import { DoDont, Narrow } from "../../../blocks/Primitives";
@@ -67,17 +67,7 @@ export const LongNameNarrow: Story = {
 
 export const Polish: Story = {
   args: {
-    text: {
-      name: "Imię",
-      email: "E-mail",
-      password: "Hasło",
-      passwordHint: "Co najmniej 10 znaków",
-      showPassword: "Pokaż hasło",
-      submit: "Załóż konto",
-      submitting: "Zakładanie konta…",
-      signIn: "Zaloguj się",
-      unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
-    },
+    text: plSignUpFormText,
   },
 };
 

@@ -344,8 +344,8 @@ export function createBrowser(session: string) {
    * scrolls to a row just added): a click at a moving button lands on the row beside it. Then it
    * waits until the menu has focus and Radix has placed it, so the item click cannot miss.
    */
-  async function openRowMenu(title: string) {
-    const trigger = `button[aria-label=${JSON.stringify(`More actions for “${title}”`)}]`;
+  async function openRowMenu(title: string, triggerName = `More actions for “${title}”`) {
+    const trigger = `button[aria-label=${JSON.stringify(triggerName)}]`;
     await waitFor(
       () => count("[data-pending]") === 0 && runningAnimations().length === 0,
       () =>
@@ -395,7 +395,10 @@ export function createBrowser(session: string) {
     /** Clicks the element with this ARIA role and exact accessible name. */
     clickRole: (role: string, name: string) =>
       act(null, "find", "role", role, "click", "--name", name, "--exact"),
-    /** Opens the "…" menu of the row titled `title` once the screen has settled; see `rowAction`. */
+    /**
+     * Opens the "…" menu of the row titled `title` once the screen has settled; see `rowAction`.
+     * `triggerName` is the "…" button's name in another language.
+     */
     openRowMenu,
     /**
      * Opens the "…" menu of the row titled `title` and picks `item` (role `menuitemcheckbox` for a
@@ -485,6 +488,9 @@ export function createBrowser(session: string) {
       );
     },
     clearCookies: () => run("cookies", "clear"),
+    /** Sends this `Accept-Language` with every request from now on, as a browser set to it would. */
+    setLanguage: (acceptLanguage: string) =>
+      run("set", "headers", JSON.stringify({ "Accept-Language": acceptLanguage })),
     /**
      * The Content-Security-Policy violations this tab has reported on the app's pages since the
      * last call (`record-csp-violations.js`), and clears them. Fails when the recorder is missing,

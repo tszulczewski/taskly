@@ -2,8 +2,10 @@
 
 import { signInInput } from "@taskly/core";
 import { SignInForm as SignInFormView, type SignInField } from "@taskly/ui";
-import { AUTH_MESSAGES, authCall } from "../../lib/api-client";
+import { authCall } from "../../lib/api-client";
 import { firstFieldErrors } from "../../lib/form-errors";
+import { translateFieldErrors } from "../../lib/text";
+import { useAppText } from "../locale-provider";
 import { useAuthSubmit } from "./use-auth-submit";
 
 export interface SignInFormProps {
@@ -12,15 +14,16 @@ export interface SignInFormProps {
 }
 
 export function SignInForm({ signUpOpen }: SignInFormProps) {
+  const { locale, t } = useAppText();
   const onSubmit = useAuthSubmit<SignInField, Record<SignInField, string>>((values) =>
-    authCall("/api/auth/sign-in/email", signInInput.parse(values)),
+    authCall("/api/auth/sign-in/email", signInInput.parse(values), t.auth),
   );
   return (
     <SignInFormView
-      validate={(values) => firstFieldErrors(signInInput, values)}
+      validate={(values) => translateFieldErrors(locale, firstFieldErrors(signInInput, values))}
       onSubmit={onSubmit}
       signUpHref={signUpOpen ? "/sign-up" : undefined}
-      text={{ unexpectedError: AUTH_MESSAGES.generic }}
+      text={{ ...t.ui.signIn, unexpectedError: t.auth.generic }}
     />
   );
 }

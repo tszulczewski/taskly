@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { Button, Input, SignUpClosed } from "../../../../src";
+import { Button, Input, plSignUpClosedText, SignUpClosed } from "../../../../src";
 import { withDocFrame } from "../../../blocks/DocFrame";
 import { DoDont, Narrow } from "../../../blocks/Primitives";
 
@@ -31,10 +31,7 @@ export const Narrow320: Story = {
 };
 
 export const Polish: Story = {
-  args: {
-    message: "Rejestracja jest zamknięta. Poproś właściciela tego Taskly o konto.",
-    signIn: "Zaloguj się",
-  },
+  args: { text: plSignUpClosedText },
 };
 
 export const DoAndDont: Story = {

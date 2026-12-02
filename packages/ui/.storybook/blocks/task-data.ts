@@ -1,14 +1,14 @@
-import type {
-  EstimateField,
-  EstimateValues,
-  ExpensesText,
-  FieldErrors,
-  Place,
-  TaskFieldErrors,
-  TaskFormValues,
-  TaskItem,
-  TaskText,
-  UnestimatedItem,
+import {
+  type EstimateField,
+  type EstimateValues,
+  type FieldErrors,
+  type Place,
+  plExpensesText,
+  plTaskText,
+  type TaskFieldErrors,
+  type TaskFormValues,
+  type TaskItem,
+  type UnestimatedItem,
 } from "../../src";
 import { bathroom, bedroom, hall, kitchen, livingRoom } from "./place-data";
 
@@ -342,79 +342,8 @@ export const organizedTasks: TaskItem[] = [
   task("pantry", "Finish the pantry shelves", { estimate: [900, 1400], places: [kitchen] }),
 ];
 
-const polishPlural = new Intl.PluralRules("pl-PL");
-const subtaskWord = (count: number) =>
-  ({ one: "podzadanie", few: "podzadania", many: "podzadań" })[
-    polishPlural.select(count) as "one" | "few" | "many"
-  ] ?? "podzadania";
-
-/** Polish text for the E01 components, to check lengths (P5); wording is a proposal. */
-export const polishTaskText: Partial<TaskText> = {
-  description: "Opis",
-  estimate: "Szacunek",
-  optional: "(opcjonalnie)",
-  title: "Tytuł",
-  newTask: "Nowe zadanie",
-  newSubtask: "Nowe podzadanie",
-  add: "Dodaj",
-  adding: "Dodawanie…",
-  save: "Zapisz",
-  saving: "Zapisywanie…",
-  cancel: "Anuluj",
-  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
-  noEstimate: "Bez szacunku",
-  pending: "Zapisywanie…",
-  subtaskCount: (count) => `${count} ${subtaskWord(count)}`,
-  unestimatedSubtasks: (count) => `${count} ${subtaskWord(count)} bez szacunku`,
-  sumOfSubtasks: "Suma podzadań:",
-  sumNone: "jeszcze bez szacunku",
-  sumHint: "Zmień kwoty w podzadaniach.",
-  amount: "Kwota",
-  upTo: "do",
-  moreActions: (title) => `Więcej akcji dla „${title}”`,
-  editTask: (title) => `Edytuj „${title}”`,
-  subtasksOf: (title) => `Podzadania „${title}”`,
-  addSubtask: "Dodaj podzadanie",
-  edit: "Edytuj",
-  delete: "Usuń",
-  list: "Zadania",
-  loading: "Wczytywanie zadań…",
-  loadError: "Nie udało się wczytać zadań.",
-  retry: "Spróbuj ponownie",
-  retrying: "Ponawianie…",
-  emptyTitle: "Nie ma jeszcze zadań.",
-  emptyBody: "Dodaj pierwszą rzecz do zrobienia.",
-  deleteTitle: (title, subtasks) =>
-    subtasks === 0
-      ? `Usunąć „${title}”?`
-      : `Usunąć „${title}” i ${subtasks} ${subtaskWord(subtasks)}?`,
-  deleteConfirm: "Usuń zadanie",
-  deleting: "Usuwanie…",
-  deleteError: "Nie udało się usunąć zadania. Spróbuj ponownie.",
-  important: "Ważne",
-  urgent: "Pilne",
-  places: "Miejsca…",
-  addPlaces: "Dodaj miejsca",
-  addPlacesTo: (title) => `Dodaj miejsca do „${title}”`,
-  moveUp: "Przesuń w górę",
-  moveDown: "Przesuń w dół",
-  dragHandle: (title) => `Przesuń „${title}”`,
-  sortable: "wiersz do przesunięcia",
-  dragInstructions:
-    "Aby przesunąć zadanie, naciśnij Spację lub Enter, przesuń je strzałkami w górę i w dół, a potem naciśnij Spację lub Enter. Escape anuluje.",
-  pickedUp: (title) => `Podniesiono „${title}”.`,
-  movedOver: (title, overTitle) => `„${title}” jest teraz w miejscu „${overTitle}”.`,
-  dropped: (title, overTitle) => `Przesunięto „${title}” w miejsce „${overTitle}”.`,
-  cancelled: (title) => `Anulowano przesuwanie „${title}”.`,
-  complete: (title) => `Ukończ „${title}”`,
-  subtaskProgressLabel: (done, total) => `Ukończone podzadania: ${done} z ${total}`,
-  completeTitle: (title, open) =>
-    open === 1
-      ? `Ukończyć „${title}” i jego otwarte podzadanie?`
-      : `Ukończyć „${title}” i ${open} ${polishPlural.select(open) === "few" ? "otwarte podzadania" : "otwartych podzadań"}?`,
-  completeDescription: "Ponowne otwarcie zadania nie otworzy jego podzadań.",
-  completeConfirm: "Ukończ zadanie",
-};
+/** The Polish texts the app ships (#111). */
+export const polishTaskText = plTaskText;
 
 export const polishTasks: TaskItem[] = [
   task("pl-sufit", "Pomalować sufit w łazience", {
@@ -490,44 +419,7 @@ export const doneTasks: TaskItem[] = progressTasks.map((item) => ({
     : {}),
 }));
 
-const polishTaskWord = (count: number) =>
-  ({ one: "zadanie", few: "zadania", many: "zadań" })[
-    polishPlural.select(count) as "one" | "few" | "many"
-  ] ?? "zadania";
-
-/** Polish text for the future expenses components, to check lengths (P5); wording is a proposal. */
-export const polishExpensesText: Partial<ExpensesText> = {
-  label: "Przyszłe wydatki",
-  noTotal: "Brak szacunków",
-  loading: "Wczytywanie przyszłych wydatków…",
-  loadError: "Nie udało się wczytać przyszłych wydatków.",
-  retry: "Spróbuj ponownie",
-  retrying: "Ponawianie…",
-  unestimated: (tasks, subtasks) =>
-    `${[
-      tasks > 0 ? `${tasks} ${polishTaskWord(tasks)}` : "",
-      subtasks > 0 ? `${subtasks} ${subtaskWord(subtasks)}` : "",
-    ]
-      .filter(Boolean)
-      .join(" i ")} bez szacunku`,
-  unestimatedRule: "Nie liczą się do przyszłych wydatków, dopóki nie mają szacunku.",
-  addEstimate: "Dodaj szacunek",
-  addEstimateFor: (title, taskTitle) =>
-    taskTitle === undefined
-      ? `Dodaj szacunek dla „${title}”`
-      : `Dodaj szacunek dla „${title}” w zadaniu „${taskTitle}”`,
-  estimateFor: (title, taskTitle) =>
-    taskTitle === undefined
-      ? `Szacunek dla „${title}”`
-      : `Szacunek dla „${title}” w zadaniu „${taskTitle}”`,
-  amount: "Kwota",
-  upTo: "do",
-  optional: "(opcjonalnie)",
-  save: "Zapisz",
-  saving: "Zapisywanie…",
-  cancel: "Anuluj",
-  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
-};
+export const polishExpensesText = plExpensesText;
 
 /** The Polish list in the middle of the work (E03). */
 export const polishProgressTasks: TaskItem[] = [

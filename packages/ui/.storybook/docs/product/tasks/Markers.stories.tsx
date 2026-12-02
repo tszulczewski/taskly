@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { expect, within } from "storybook/test";
-import { Markers, PlaceTag } from "../../../../src";
+import { Markers, PlaceTag, plTaskText } from "../../../../src";
 import { withDocFrame } from "../../../blocks/DocFrame";
 import { DoDont, Narrow, Stack, StateRow } from "../../../blocks/Primitives";
 import { bathroom, bedroom, hall, kitchen, livingRoom } from "../../../blocks/place-data";
@@ -106,7 +106,9 @@ export const Narrow320: Story = {
   ),
 };
 
-export const Polish: Story = { args: { importantText: "Ważne", urgentText: "Pilne" } };
+export const Polish: Story = {
+  args: { importantText: plTaskText.important, urgentText: plTaskText.urgent },
+};
 
 export const DoAndDont: Story = {
   render: () => (

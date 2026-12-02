@@ -1,4 +1,4 @@
-import { placeColors, type Place, type PlaceColor, type PlaceText } from "../../src";
+import { placeColors, plPlaceText, type Place, type PlaceColor } from "../../src";
 
 /**
  * Example places and simulated rules for the E02 stories (P1: the app supplies the real ones from
@@ -92,42 +92,5 @@ export const longPlace: Place = {
   color: 9,
 };
 
-/** Polish text for the place components, to check lengths (P5); wording is a proposal. */
-export const polishPlaceText: Partial<PlaceText> = {
-  placesFor: (title) => `Miejsca „${title}”`,
-  noPlaces: "Nie ma jeszcze miejsc.",
-  loading: "Wczytuję twoje miejsca…",
-  loadFailed: "Nie udało się wczytać twoich miejsc.",
-  retry: "Spróbuj ponownie",
-  retrying: "Próbuję ponownie…",
-  newPlace: "Nowe miejsce",
-  create: "Utwórz",
-  creating: "Tworzenie…",
-  color: "Kolor",
-  colorNames: {
-    1: "Niebieski",
-    2: "Ochra",
-    3: "Terakota",
-    4: "Zielony",
-    5: "Fioletowy",
-    6: "Różowy",
-    7: "Oliwkowy",
-    8: "Śliwkowy",
-    9: "Turkusowy",
-    10: "Szaroniebieski",
-  },
-  atLimit: "Możesz mieć najwyżej 20 miejsc. Usuń jedno, aby dodać kolejne.",
-  editPlaces: "Edytuj miejsca",
-  back: "Wróć do wyboru",
-  edit: "Edytuj",
-  editPlace: (name) => `Edytuj ${name}`,
-  name: "Nazwa",
-  save: "Zapisz",
-  saving: "Zapisywanie…",
-  cancel: "Anuluj",
-  deletePlace: "Usuń miejsce",
-  deleteQuestion: (name) => `Usunąć „${name}”? Zniknie ze wszystkich zadań.`,
-  deleting: "Usuwanie…",
-  deleteError: "Nie udało się usunąć miejsca. Spróbuj ponownie.",
-  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
-};
+/** The Polish texts the app ships (#111). */
+export const polishPlaceText = plPlaceText;

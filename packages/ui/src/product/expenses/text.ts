@@ -1,4 +1,6 @@
-/** Every string of the future expenses components; pass a `Partial` to translate. */
+import { polishCount } from "../../lib/polish-plural";
+
+/** Every string of the future expenses components; the app passes `plExpensesText` or `defaultExpensesText`. */
 export interface ExpensesText {
   label: string;
   /** Shown instead of a range when no open task has an estimate. */
@@ -59,4 +61,42 @@ export const defaultExpensesText: ExpensesText = {
   saving: "Saving…",
   cancel: "Cancel",
   unexpectedError: "Something went wrong. Try again.",
+};
+
+const tasks = { one: "zadanie", few: "zadania", many: "zadań" };
+const subtasks = { one: "podzadanie", few: "podzadania", many: "podzadań" };
+
+/** Polish (Q5); "przyszłe wydatki" and "szacunek" from the glossary. */
+export const plExpensesText: ExpensesText = {
+  label: "Przyszłe wydatki",
+  noTotal: "Brak szacunków",
+  loading: "Wczytywanie przyszłych wydatków…",
+  loadError: "Nie udało się wczytać przyszłych wydatków.",
+  retry: "Spróbuj ponownie",
+  retrying: "Ponawianie…",
+  unestimated: (taskCount, subtaskCount) =>
+    `${[
+      taskCount > 0 ? polishCount(taskCount, tasks) : "",
+      subtaskCount > 0 ? polishCount(subtaskCount, subtasks) : "",
+    ]
+      .filter(Boolean)
+      .join(" i ")} bez szacunku`,
+  unestimatedRule: "Nie liczą się do przyszłych wydatków, dopóki nie mają szacunku.",
+  addEstimate: "Dodaj szacunek",
+  addEstimateFor: (title, taskTitle) =>
+    taskTitle === undefined
+      ? `Dodaj szacunek dla „${title}”`
+      : `Dodaj szacunek dla „${title}” w „${taskTitle}”`,
+  estimateFor: (title, taskTitle) =>
+    taskTitle === undefined
+      ? `Szacunek dla „${title}”`
+      : `Szacunek dla „${title}” w „${taskTitle}”`,
+  amount: "Kwota",
+  upTo: "do",
+  optional: "(opcjonalnie)",
+  currency: "zł",
+  save: "Zapisz",
+  saving: "Zapisywanie…",
+  cancel: "Anuluj",
+  unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
 };
