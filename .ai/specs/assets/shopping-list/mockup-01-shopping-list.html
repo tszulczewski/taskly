@@ -1,11 +1,250 @@
-<!doctype html><html lang="pl"><meta charset="utf-8"><title>Zakupy</title><style>*{box-sizing:border-box}body{margin:0;background:#101513;color:#e8eeea;font:15px/1.45 system-ui,sans-serif;width:390px}header{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid #2e3834}header b{font-size:17px}nav a{color:#9caaa3;text-decoration:none;margin-right:12px;padding:10px 0;display:inline-block}nav a[aria-current]{color:#e8eeea;border-bottom:2px solid #4cb59b}.sp{flex:1}.ic{color:#9caaa3}.note{font-size:12px;color:#9caaa3;padding:6px 16px;background:#181f1c;border-bottom:1px dashed #2e3834}main{padding:16px}.surface{background:#181f1c;border:1px solid #2e3834;border-radius:10px;overflow:hidden}.qa{display:flex;gap:8px;padding:12px;border-bottom:1px solid #2e3834}.qa input{flex:1;background:#101513;border:1px solid #748079;border-radius:8px;color:#e8eeea;padding:11px 12px;font:inherit;outline:2px solid #4cb59b;outline-offset:1px}.btn{background:#4cb59b;color:#0b1713;border:0;border-radius:8px;padding:0 16px;font-weight:600;min-height:44px}.row{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:52px;border-bottom:1px solid #2e3834}.cb{width:22px;height:22px;border:1.5px solid #748079;border-radius:5px;flex:none}.cb.on{background:#4cb59b;border-color:#4cb59b;position:relative}.cb.on:after{content:"✓";color:#0b1713;position:absolute;left:4px;top:-1px;font-weight:700}.t{flex:1}.m{color:#9caaa3}.more{color:#9caaa3;width:44px;text-align:center}.coll{padding:12px;color:#9caaa3}.done .t{color:#9caaa3;text-decoration:line-through}h2{font-size:20px;margin:0 0 12px}.meta{font-size:12.5px;color:#9caaa3;display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}.chip{border:1px solid #2e3834;border-radius:999px;padding:1px 8px}.buy{border-color:#c9a227;color:#e5c76b}.sub{padding-left:34px}.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}.dlg{background:#232c28;border-radius:12px;padding:20px;width:100%}.dlg h3{margin:0 0 8px;font-size:18px}.dlg ul{margin:6px 0 12px;padding-left:20px}.radio{display:flex;align-items:center;gap:10px;min-height:44px}.dot{width:20px;height:20px;border-radius:50%;border:1.5px solid #748079}.dot.on{border:6px solid #4cb59b}.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.sec{background:transparent;color:#e8eeea;border:1px solid #748079;border-radius:8px;padding:0 16px;min-height:44px}</style><body><header><b>Taskly</b><nav><a href="#" >Zadania</a><a href="#" aria-current="page">Zakupy</a></nav><span class="sp"></span><span class="ic">◐</span><span class="ic">⋯</span></header>
-<div class="note">Makieta poglądowa — spec E04 (nie zaakceptowany projekt)</div><main><h2>Zakupy</h2><div class="surface">
-<div class="qa"><input placeholder="Dodaj zakup…" value=""><button class="btn">Dodaj</button></div>
-<div class="row"><span class="cb"></span><span class="t">Klej do płytek <span class="m">· Płytki</span></span><span class="more">⋯</span></div>
-<div class="row"><span class="cb"></span><span class="t">Fuga szara <span class="m">· Fugowanie</span></span><span class="more">⋯</span></div>
-<div class="row"><span class="cb"></span><span class="t">Nawóz do trawy</span><span class="more">⋯</span></div>
-<div class="row"><span class="cb"></span><span class="t">Wkładka do zamka</span><span class="more">⋯</span></div>
-<div class="coll">▾ Kupione (2)</div>
-<div class="row done"><span class="cb on"></span><span class="t">Krzyżyki 2 mm</span><span class="more">⋯</span></div>
-<div class="row done"><span class="cb on"></span><span class="t">Silikon sanitarny</span><span class="more">⋯</span></div>
-</div></main></body></html>
+<!doctype html>
+<html lang="pl">
+  <meta charset="utf-8" /><title>Zakupy</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101513;
+      color: #e8eeea;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      width: 390px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #2e3834;
+    }
+    header b {
+      font-size: 17px;
+    }
+    nav a {
+      color: #9caaa3;
+      text-decoration: none;
+      margin-right: 12px;
+      padding: 10px 0;
+      display: inline-block;
+    }
+    nav a[aria-current] {
+      color: #e8eeea;
+      border-bottom: 2px solid #4cb59b;
+    }
+    .sp {
+      flex: 1;
+    }
+    .ic {
+      color: #9caaa3;
+    }
+    .note {
+      font-size: 12px;
+      color: #9caaa3;
+      padding: 6px 16px;
+      background: #181f1c;
+      border-bottom: 1px dashed #2e3834;
+    }
+    main {
+      padding: 16px;
+    }
+    .surface {
+      background: #181f1c;
+      border: 1px solid #2e3834;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .qa {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      border-bottom: 1px solid #2e3834;
+    }
+    .qa input {
+      flex: 1;
+      background: #101513;
+      border: 1px solid #748079;
+      border-radius: 8px;
+      color: #e8eeea;
+      padding: 11px 12px;
+      font: inherit;
+      outline: 2px solid #4cb59b;
+      outline-offset: 1px;
+    }
+    .btn {
+      background: #4cb59b;
+      color: #0b1713;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 16px;
+      font-weight: 600;
+      min-height: 44px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      min-height: 52px;
+      border-bottom: 1px solid #2e3834;
+    }
+    .cb {
+      width: 22px;
+      height: 22px;
+      border: 1.5px solid #748079;
+      border-radius: 5px;
+      flex: none;
+    }
+    .cb.on {
+      background: #4cb59b;
+      border-color: #4cb59b;
+      position: relative;
+    }
+    .cb.on:after {
+      content: "✓";
+      color: #0b1713;
+      position: absolute;
+      left: 4px;
+      top: -1px;
+      font-weight: 700;
+    }
+    .t {
+      flex: 1;
+    }
+    .m {
+      color: #9caaa3;
+    }
+    .more {
+      color: #9caaa3;
+      width: 44px;
+      text-align: center;
+    }
+    .coll {
+      padding: 12px;
+      color: #9caaa3;
+    }
+    .done .t {
+      color: #9caaa3;
+      text-decoration: line-through;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 0 0 12px;
+    }
+    .meta {
+      font-size: 12.5px;
+      color: #9caaa3;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .chip {
+      border: 1px solid #2e3834;
+      border-radius: 999px;
+      padding: 1px 8px;
+    }
+    .buy {
+      border-color: #c9a227;
+      color: #e5c76b;
+    }
+    .sub {
+      padding-left: 34px;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .dlg {
+      background: #232c28;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+    }
+    .dlg h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+    .dlg ul {
+      margin: 6px 0 12px;
+      padding-left: 20px;
+    }
+    .radio {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+    }
+    .dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid #748079;
+    }
+    .dot.on {
+      border: 6px solid #4cb59b;
+    }
+    .acts {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .sec {
+      background: transparent;
+      color: #e8eeea;
+      border: 1px solid #748079;
+      border-radius: 8px;
+      padding: 0 16px;
+      min-height: 44px;
+    }
+  </style>
+  <body>
+    <header>
+      <b>Taskly</b>
+      <nav><a href="#">Zadania</a><a href="#" aria-current="page">Zakupy</a></nav>
+      <span class="sp"></span><span class="ic">◐</span><span class="ic">⋯</span>
+    </header>
+    <div class="note">Makieta poglądowa — spec E04 (nie zaakceptowany projekt)</div>
+    <main>
+      <h2>Zakupy</h2>
+      <div class="surface">
+        <div class="qa">
+          <input placeholder="Dodaj zakup…" value="" /><button class="btn">Dodaj</button>
+        </div>
+        <div class="row">
+          <span class="cb"></span
+          ><span class="t">Klej do płytek <span class="m">· Płytki</span></span
+          ><span class="more">⋯</span>
+        </div>
+        <div class="row">
+          <span class="cb"></span
+          ><span class="t">Fuga szara <span class="m">· Fugowanie</span></span
+          ><span class="more">⋯</span>
+        </div>
+        <div class="row">
+          <span class="cb"></span><span class="t">Nawóz do trawy</span><span class="more">⋯</span>
+        </div>
+        <div class="row">
+          <span class="cb"></span><span class="t">Wkładka do zamka</span><span class="more">⋯</span>
+        </div>
+        <div class="coll">▾ Kupione (2)</div>
+        <div class="row done">
+          <span class="cb on"></span><span class="t">Krzyżyki 2 mm</span><span class="more">⋯</span>
+        </div>
+        <div class="row done">
+          <span class="cb on"></span><span class="t">Silikon sanitarny</span
+          ><span class="more">⋯</span>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
