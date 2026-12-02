@@ -1,0 +1,59 @@
+import { Meta, Story, Unstyled } from "@storybook/addon-docs/blocks";
+import * as Stories from "./ShoppingList.stories";
+
+<Meta of={Stories} />
+
+# Shopping list
+
+`import { ShoppingList, ShoppingItemRow, ItemQuickAdd } from "@taskly/ui";`
+
+## 1. What it is for
+
+The owner's one shopping list (spec E04, story E04-S01): write down a thing to buy the moment it comes to mind, tick it off in the shop, undo a wrong tick in one tap. Built from the recipes for a list that is not tasks (Patterns › List, N1, N5), adding by name alone (Patterns › Quick capture, N3) and changing an item with only a name (Patterns › Inline edit, O1).
+
+<Unstyled>
+  <Story of={Stories.Ready} />
+</Unstyled>
+
+## 2. When to use
+
+- The `/shopping` page, once, under its heading.
+- `ItemQuickAdd` alone: a name-only add anywhere else, such as "Add purchase" under a task row (spec E04, Phase 2).
+
+## 3. When not to use
+
+| Situation                              | Use instead                                  | Source    |
+| -------------------------------------- | -------------------------------------------- | --------- |
+| Tasks, with estimates and subtasks     | `TaskList`, `QuickAdd`                       | N1, N3    |
+| Categories, quantities, per-shop lists | nothing: out of scope                        | E04 brief |
+| Reordering items                       | nothing in E04; `position` keeps it possible | spec A6   |
+
+## 4. Anatomy
+
+| Part         | Required | Notes                                                                                                                                                           |
+| ------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add field    | yes      | `ItemQuickAdd`: "New purchase" with the hint "Add a purchase…", `enterKeyHint="done"`, and "Add"; the field clears and keeps focus after the server confirmed   |
+| Items to buy | yes      | One `Surface` list; a new item comes **first**, next to the field (spec E04, A6, owner 2026-12-02; the List recipe's "after the open ones" does not apply here) |
+| Row          | yes      | `Checkbox` with the name as its visible `Label` (N5); "· Tiles" in muted text when it is for a task; "…" with Edit and Delete                                   |
+| Bought (n)   | optional | A `Collapsible`, closed by default and hidden at 0; bought items newest first, struck through; unchecking puts the item back **where it was** (spec E04)        |
+| Delete       | yes      | At once, **no question**: the item is a name that takes a second to write again (spec E04, Delta; the Delete confirmation recipe O2 does not apply here)        |
+
+## 5. States
+
+| State              | Story                           |
+| ------------------ | ------------------------------- |
+| Ready              | Ready                           |
+| First load         | First Load                      |
+| Load failed        | Load Failed                     |
+| Empty              | Empty                           |
+| Everything bought  | All Bought                      |
+| Pending, refused   | Pending And Refused             |
+| Add, tick and undo | Add Keeps Focus, Check And Undo |
+| Edit and delete    | Edit And Delete                 |
+| Polish             | Polish                          |
+
+## 6. Focus
+
+- After a tick into the closed "Bought (n)", focus goes to the next item to buy, else the one before, else the add field (WCAG 2.4.3). An undo keeps focus on the item's checkbox in its new place.
+- After a delete, focus goes to the list; after the last item, to the add field (Luki 5).
+- After Save or Cancel in an edit, focus returns to the row's "…" (decision F6).

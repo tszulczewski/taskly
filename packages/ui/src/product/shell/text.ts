@@ -20,6 +20,10 @@ export const plThemeToggleText: ThemeToggleText = {
 
 export interface AppHeaderText extends ThemeToggleText {
   appName: string;
+  /** The page links (spec E04): their list's name, and one link per page. */
+  navigation: string;
+  tasks: string;
+  shopping: string;
   signOut: string;
   signOutThisDevice: string;
   signOutOtherDevices: string;
@@ -30,6 +34,9 @@ export interface AppHeaderText extends ThemeToggleText {
 export const defaultAppHeaderText: AppHeaderText = {
   ...defaultThemeToggleText,
   appName: "Taskly",
+  navigation: "Pages",
+  tasks: "Tasks",
+  shopping: "Shopping",
   signOut: "Sign out",
   signOutThisDevice: "Sign out of this device",
   signOutOtherDevices: "Sign out of other devices",
@@ -40,6 +47,9 @@ export const defaultAppHeaderText: AppHeaderText = {
 export const plAppHeaderText: AppHeaderText = {
   ...plThemeToggleText,
   appName: "Taskly",
+  navigation: "Strony",
+  tasks: "Zadania",
+  shopping: "Zakupy",
   signOut: "Wyloguj się",
   signOutThisDevice: "Wyloguj się na tym urządzeniu",
   signOutOtherDevices: "Wyloguj się na innych urządzeniach",

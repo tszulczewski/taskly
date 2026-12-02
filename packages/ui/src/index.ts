@@ -76,6 +76,7 @@ export {
 export {
   AppHeader,
   type AppHeaderProps,
+  type AppPage,
   type AppHeaderText,
   type SignOutOtherDevicesResult,
 } from "./product/shell/app-header";
@@ -153,5 +154,18 @@ export {
   type UnestimatedTasksProps,
 } from "./product/expenses/unestimated-tasks";
 export { FutureExpenses, type FutureExpensesProps } from "./product/expenses/future-expenses";
+export { defaultShoppingText, plShoppingText, type ShoppingText } from "./product/shopping/text";
+export {
+  ItemQuickAdd,
+  type ItemAdd,
+  type ItemQuickAddProps,
+} from "./product/shopping/item-quick-add";
+export {
+  ShoppingItemRow,
+  type ItemEdit,
+  type ShoppingItemRowProps,
+  type ShoppingRowItem,
+} from "./product/shopping/shopping-item-row";
+export { ShoppingList, type ShoppingListProps } from "./product/shopping/shopping-list";
 export { uiText, type Locale, type UiText } from "./locale";
 export { polishCount, polishPlural, type PolishForms } from "./lib/polish-plural";

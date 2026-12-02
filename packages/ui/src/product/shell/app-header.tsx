@@ -1,9 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, type ElementType } from "react";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
+import { Link } from "../../components/ui/link";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../../components/ui/menu";
+import { cn } from "../../lib/cn";
 import { defaultAppHeaderText, type AppHeaderText } from "./text";
 import { ThemeToggle, type Theme } from "./theme-toggle";
 
@@ -17,6 +19,13 @@ type Failure = "signOutFailed" | "signOutOtherDevicesFailed";
  * goes to `/sign-in` as after a sign-out).
  */
 export type SignOutOtherDevicesResult = "done" | "failed" | "sessionEnded";
+
+/** The signed-in pages the top bar links to (spec E04, A9). */
+export type AppPage = "tasks" | "shopping";
+const pages: { page: AppPage; href: string }[] = [
+  { page: "tasks", href: "/" },
+  { page: "shopping", href: "/shopping" },
+];
 
 export interface AppHeaderProps {
   theme: Theme;
@@ -32,12 +41,17 @@ export interface AppHeaderProps {
    * busy until the page changes, as after `onSignOut`.
    */
   onSignOutOtherDevices: () => Promise<SignOutOtherDevicesResult>;
+  /** The page shown; with it the bar links to both pages and marks this one (`aria-current`). */
+  current?: AppPage;
+  /** The app's router link, rendered with the link styles; a plain `<a>` by default. */
+  linkComponent?: ElementType;
   text?: Partial<AppHeaderText>;
 }
 
 /**
- * The top bar: the app name, the theme switch and the "Sign out" menu (sign-in spec, AppHeader;
- * #78). One menu, not a second button, keeps the bar in one row at 320px (E10). A failed sign-out
+ * The top bar: the app name, the links to the two pages (spec E04, A9; no tabs or bottom bar, P4,
+ * E1), the theme switch and the "Sign out" menu (sign-in spec, AppHeader; #78). One menu, not a
+ * second button, keeps the bar in one row at 320px (E10). A failed sign-out
  * stays on the page and says so; it never claims the user is signed out (spec, Edge cases).
  */
 export function AppHeader({
@@ -45,6 +59,8 @@ export function AppHeader({
   onThemeChange,
   onSignOut,
   onSignOutOtherDevices,
+  current,
+  linkComponent: LinkComponent = "a",
   text,
 }: AppHeaderProps) {
   const t = { ...defaultAppHeaderText, ...text };
@@ -81,7 +97,34 @@ export function AppHeader({
     <header data-slot="app-header" className="bg-page">
       <div className="border-b border-divider">
         <div className="mx-auto flex max-w-content items-center justify-between gap-group px-page-gutter py-inline">
-          <p className="font-strong">{t.appName}</p>
+          <div className="flex min-w-0 items-center gap-group">
+            {/* From 640px only once the page links are there: they name the app's two places. */}
+            <p className={cn("font-strong", current && "hidden wide:block")}>{t.appName}</p>
+            {current ? (
+              <nav aria-label={t.navigation}>
+                <ul className="flex items-center gap-group">
+                  {pages.map(({ page, href }) => (
+                    <li key={page}>
+                      <Link
+                        asChild
+                        className={cn(
+                          "inline-flex min-h-touch items-center",
+                          page === current && "text-primary no-underline",
+                        )}
+                      >
+                        <LinkComponent
+                          href={href}
+                          aria-current={page === current ? "page" : undefined}
+                        >
+                          {t[page]}
+                        </LinkComponent>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : null}
+          </div>
           <div className="flex items-center gap-group">
             <ThemeToggle value={theme} onValueChange={onThemeChange} text={t} />
             {/* While busy the trigger keeps focus but opens nothing (Button `loading`). */}

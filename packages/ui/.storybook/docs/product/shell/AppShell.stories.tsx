@@ -144,3 +144,24 @@ export const DoAndDont: Story = {
     </div>
   ),
 };
+
+/** The two signed-in pages in the bar (spec E04, A9); the current one is marked, not underlined. */
+export const WithPages: Story = {
+  args: { current: "shopping" },
+  render: (args) => <AppShell {...args}>{page}</AppShell>,
+  play: async ({ canvasElement }) => {
+    const nav = within(within(canvasElement).getByRole("navigation", { name: "Pages" }));
+    await expect(nav.getByRole("link", { name: "Shopping" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(nav.getByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/");
+  },
+};
+
+/** At 320px the links, the theme switch and "Sign out" share one row; the app name waits for 640px. */
+export const WithPagesPolish: Story = {
+  args: { current: "tasks", text: plAppHeaderText },
+  globals: { viewport: { value: "mobile1" } },
+  render: (args) => <AppShell {...args}>{page}</AppShell>,
+};
