@@ -513,10 +513,12 @@ export function TaskRow({
                     <PlaceTag key={place.id} place={place} />
                   ))}
                   {places ? (
-                    // Above the title's target, which covers the whole text block (K1).
+                    // Above the title's target, which covers the whole text block (K1). A frame
+                    // so it reads as a control, not as one more place name (decision X1).
                     <TextAction
                       ref={addPlacesRef}
                       tone="muted"
+                      variant="chip"
                       disabled={task.pending}
                       aria-label={t.addPlacesTo(task.title)}
                       aria-haspopup="dialog"
@@ -524,6 +526,7 @@ export function TaskRow({
                       onClick={() => openPlaces("row")}
                       className="relative text-meta"
                     >
+                      <span aria-hidden="true">+</span>
                       {t.addPlaces}
                     </TextAction>
                   ) : null}

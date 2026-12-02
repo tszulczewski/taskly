@@ -952,3 +952,18 @@ Product owner, porządkując epiki E02 i E03 (`.ai/specs/research/decisions/2026
 - Storybook: dane (`place-data.ts`: gotowe miejsca, `twentyPlaces`, `nextPlaceColor` jako atrapa serwera; `task-data.ts`: lista do wyceny według D27, teksty polskie), `PlacePickerDemo`, `TaskScreen`, katalog, historie miejsc, list i ekranów, strony MDX (Place picker, Place color picker, Unestimated tasks, Future expenses, epiki E02 i E03, Start here, How to choose, Usage and accessibility, What is missing, Color, Popover, Radio group, Screens).
 - `.ai/docs/design-system.md`: tabela komponentów i legenda źródeł.
 
+
+## Etap 12: „Add places” w ramce (#112, 2026-12-02)
+
+Product owner po codziennym używaniu wersji 1 przeoczał „Add places” w linii meta wiersza (#90): wyciszony `TextAction` czytał się jak zwykły tekst. Chciał go „w ramce, jak nazwa miejsca”.
+
+### Decyzja X1 (przyjęta przez product ownera 2026-12-02, w zgłoszeniu #112)
+
+- Ramkę dostaje tylko przycisk „Add places” w wierszu zadania i podzadania. Etykiety miejsc zostają kropką z nazwą (Q3); „Places…” w menu „…” i w `QuickAdd` bez zmian.
+- `TextAction` ma wariant `variant="chip"`: tekst w cienkiej ramce `border-control` z `radius-control`, odstęp `space-group` po bokach, przed tekstem „+”. Ramka jest wewnątrz przycisku, więc wizualnie ma wysokość etykiety miejsca (jedna linia 13 px), a przycisk zostaje cały cel dotyku (V1, T10). Hover i naciśnięcie barwią ramkę i tekst kolorem akcji (kolor tylko na akcjach); fokus z klawiatury rysuje się wokół ramki, nie wokół większego pola.
+- Nie dodajemy ogólnego komponentu badge ani chip (P4, E1): to wariant istniejącej akcji tekstowej.
+
+### Wdrożenie
+
+- Kod: `text-action.tsx` (`variant`), `TaskRow` („Add places” jako `variant="chip"` z „+”), testy jednostkowe i test przeglądarkowy miejsc.
+- Storybook: historie Text action (wariant chip w Variants, States, Do and don't) i Task row, strony MDX Text action and link oraz Task row.
