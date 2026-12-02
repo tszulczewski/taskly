@@ -30,6 +30,8 @@ import {
   type PlaceValues,
 } from "../places/place-picker";
 import { PlaceTag } from "../places/place-tag";
+import { ItemQuickAdd } from "../shopping/item-quick-add";
+import type { ShoppingText } from "../shopping/text";
 import { defaultPlaceText, type PlaceText } from "../places/text";
 import type { Place } from "../places/types";
 import { DragHandle } from "./drag-handle";
@@ -79,6 +81,14 @@ export interface PlaceOptions extends PlacesState {
   text?: Partial<PlaceText>;
 }
 
+/** "Add purchase" on a row (spec E04, Phase 2): a name-only add, linked to that row. */
+export interface PurchaseOptions {
+  validate: (title: string) => string | undefined;
+  /** Adds a purchase for the row `taskId`; resolves after the server confirmed or refused it. */
+  onAdd: (taskId: string, title: string) => Promise<SubmitResult<"title">>;
+  text?: Partial<ShoppingText>;
+}
+
 /** The row's catalog as a quick add uses it (spec E02, #83): nothing there touches a saved task. */
 export function toDraftPlaces({
   onToggle: _,
@@ -115,6 +125,8 @@ export interface TaskRowProps {
   places?: PlaceOptions;
   /** The checkbox was ticked or cleared (E03-S01); the list asks first when subtasks are open. */
   onToggleComplete?: (task: TaskItem, completed: boolean) => void;
+  /** Turns on "Add purchase" in the menu of open rows (spec E04, Phase 2). */
+  purchases?: PurchaseOptions;
   text?: Partial<TaskText>;
 }
 
@@ -176,6 +188,7 @@ export function TaskRow({
   onToggleMarker,
   places,
   onToggleComplete,
+  purchases,
   text,
 }: TaskRowProps) {
   const t = { ...defaultTaskText, ...text };
@@ -184,6 +197,9 @@ export function TaskRow({
   const [editingFrom, setEditingFrom] = useState<TaskItem | null>(null);
   const editing = editingFrom !== null;
   const [addingSubtask, setAddingSubtask] = useState(false);
+  const [addingPurchase, setAddingPurchase] = useState(false);
+  // A purchase being saved: the checkbox and Delete wait for it, so a dialog never misses it.
+  const [savingPurchase, setSavingPurchase] = useState(false);
   const [placesOpen, setPlacesOpen] = useState(false);
   // What opened the place picker, which sits beside it and takes focus back when it closes (#90).
   const [placesFrom, setPlacesFrom] = useState<"menu" | "row">("menu");
@@ -221,7 +237,7 @@ export function TaskRow({
     if (target === undefined) return;
     focusRequest.current = undefined;
     (target === "menu" ? menuTriggerRef : addSubtaskRef).current?.focus();
-  }, [editing, addingSubtask]);
+  }, [editing, addingSubtask, addingPurchase]);
 
   useEffect(() => {
     if (!highlighted) return;
@@ -237,6 +253,18 @@ export function TaskRow({
     const result = await onEdit(task.id, values, opened);
     if (result.ok) closeEditing();
     return result;
+  };
+  const closeAddPurchase = () => {
+    focusRequest.current = "menu";
+    setAddingPurchase(false);
+  };
+  const addPurchase = async (title: string) => {
+    setSavingPurchase(true);
+    try {
+      return await purchases!.onAdd(task.id, title);
+    } finally {
+      setSavingPurchase(false);
+    }
   };
   const closeAddSubtask = () => {
     focusRequest.current = "add-subtask";
@@ -276,6 +304,7 @@ export function TaskRow({
           onToggleMarker={onToggleMarker}
           places={places}
           onToggleComplete={onToggleComplete}
+          purchases={purchases}
           text={text}
         />
       ))}
@@ -289,6 +318,7 @@ export function TaskRow({
     unestimatedSubtasks > 0 ||
     task.important ||
     task.urgent ||
+    task.requiresPurchase === true ||
     (task.places?.length ?? 0) > 0 ||
     places !== undefined;
 
@@ -335,6 +365,14 @@ export function TaskRow({
             }
           >
             {t.addSubtask}
+          </MenuItem>
+        )}
+        {purchases === undefined || completed ? null : (
+          <MenuItem
+            disabled={task.pending}
+            onSelect={() => runMenuAction(() => setAddingPurchase(true))}
+          >
+            {t.addPurchase}
           </MenuItem>
         )}
         <MenuItem
@@ -384,7 +422,7 @@ export function TaskRow({
         <MenuSeparator />
         <MenuItem
           tone="danger"
-          disabled={task.pending}
+          disabled={task.pending || savingPurchase}
           onSelect={() => runMenuAction(() => onRequestDelete(task, menuTriggerRef.current))}
         >
           {t.delete}
@@ -484,7 +522,7 @@ export function TaskRow({
                 label={t.complete(task.title)}
                 completed={completed}
                 onCompletedChange={(next) => onToggleComplete(task, next)}
-                disabled={task.pending}
+                disabled={task.pending || savingPurchase}
               />
             ) : null}
             <div className="relative flex min-h-touch min-w-0 flex-1 flex-col justify-center">
@@ -535,6 +573,11 @@ export function TaskRow({
                     urgent={task.urgent}
                     importantText={t.important}
                     urgentText={t.urgent}
+                    requiresPurchase={task.requiresPurchase === true && !completed}
+                    requiresPurchaseText={t.requiresPurchase}
+                    requiresPurchaseLabel={t.requiresPurchaseOf(
+                      (task.purchases ?? []).map((purchase) => purchase.title),
+                    )}
                   />
                   {savedSubtasks.length === 0 || task.pending ? null : onToggleComplete ? (
                     <SubtaskProgress
@@ -586,6 +629,18 @@ export function TaskRow({
             </Popover>
           </div>
         )}
+        {addingPurchase && purchases && !completed ? (
+          <UnderTitle columns={columns} className="pb-row-y">
+            <ItemQuickAdd
+              validate={purchases.validate}
+              onSubmit={addPurchase}
+              onDone={closeAddPurchase}
+              label={t.purchaseFor(task.title)}
+              autoFocus
+              text={purchases.text}
+            />
+          </UnderTitle>
+        ) : null}
         {task.error ? (
           <UnderTitle columns={columns} className="pb-row-y">
             <p role="alert" className="text-meta text-danger">

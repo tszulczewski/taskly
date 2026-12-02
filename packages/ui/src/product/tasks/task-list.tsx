@@ -6,10 +6,16 @@ import { ErrorState } from "../../components/error-state";
 import { Skeleton } from "../../components/ui/skeleton";
 import { Surface } from "../../components/ui/surface";
 import { useMoveAnimation } from "../../lib/use-move-animation";
-import { CompleteTaskDialog } from "./complete-task-dialog";
+import { CompleteTaskDialog, type PurchaseAction } from "./complete-task-dialog";
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { SortableGroup, rowMove, type MovePosition } from "./sortable";
-import { TaskRow, type PlaceOptions, type TaskChange, type TaskEdit } from "./task-row";
+import {
+  TaskRow,
+  type PlaceOptions,
+  type PurchaseOptions,
+  type TaskChange,
+  type TaskEdit,
+} from "./task-row";
 import { defaultTaskText, type TaskText } from "./text";
 import type { Marker, TaskFieldErrors, TaskFormValues, TaskItem } from "./types";
 
@@ -26,8 +32,12 @@ export interface TaskListProps {
   onEdit: TaskEdit;
   /** Adds a subtask; turns on "Add subtask". Without it the list shows tasks only. */
   onAddSubtask?: TaskChange;
-  /** Deletes after the user confirmed; resolve `false` (or throw) to show the failure in the dialog. */
-  onDelete: (id: string) => Promise<boolean>;
+  /**
+   * Deletes after the user confirmed, with the ids of the purchases the dialog named (spec E04).
+   * Resolve `true` to close; a string keeps the dialog open with it; `false` (or a throw) shows
+   * the failure in the dialog.
+   */
+  onDelete: (id: string, purchaseIds: string[]) => Promise<boolean | string>;
   /** The task or subtask just added (spec E01, After an add). */
   highlightId?: string;
   /** Moves a task or a subtask within its group (E02-S01, decision G1); turns on ordering. */
@@ -41,8 +51,24 @@ export interface TaskListProps {
    * the subtasks of a completed task (R09) and puts completed rows after the open ones.
    */
   onToggleComplete?: (id: string, completed: boolean) => void;
+  /**
+   * Completes a row whose purchases the dialog settles (spec E04): waits for the server; a string
+   * keeps the dialog open with it (the purchases changed), `false` shows a failure.
+   */
+  onCompleteWithPurchases?: (
+    id: string,
+    purchases: { action: PurchaseAction; ids: string[] },
+  ) => Promise<boolean | string>;
+  /** Turns on "Add purchase" on open rows (spec E04, Phase 2). */
+  purchases?: PurchaseOptions;
   text?: Partial<TaskText>;
 }
+
+/** The task or subtask `id` as the list holds it now. */
+const findItem = (tasks: readonly TaskItem[], id: string) =>
+  tasks.flatMap((task) => [task, ...(task.subtasks ?? [])]).find((item) => item.id === id);
+const openSubtasksOf = (task: TaskItem) =>
+  (task.subtasks ?? []).filter((subtask) => !subtask.completed).length;
 
 const skeletonRows = ["first", "second", "third"];
 
@@ -66,11 +92,15 @@ export function TaskList({
   onToggleMarker,
   places,
   onToggleComplete,
+  onCompleteWithPurchases,
+  purchases,
   text,
 }: TaskListProps) {
   const t = { ...defaultTaskText, ...text };
   const [deleting, setDeleting] = useState<TaskItem | null>(null);
-  const [completing, setCompleting] = useState<{ task: TaskItem; open: number } | null>(null);
+  // The row as the dialog opened on it; the dialogs show it as the list holds it now, so a
+  // refetch after a 409 (purchases changed) shows the current purchases (spec E04).
+  const [completing, setCompleting] = useState<TaskItem | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const emptyRef = useRef<HTMLDivElement>(null);
   const menuTrigger = useRef<HTMLElement | null>(null);
@@ -88,6 +118,16 @@ export function TaskList({
     Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-move-id]") ?? [])
       .find((row) => row.dataset.moveId === id)
       ?.querySelector<HTMLElement>("[data-task-checkbox]");
+
+  // Gone meanwhile (deleted elsewhere): the dialog keeps the row as it opened (lesson 2026-11-04).
+  const completingNow = completing && (findItem(tasks, completing.id) ?? completing);
+  // Refetched with nothing left to settle and no open subtask: the question is gone (spec E04).
+  const asking =
+    completingNow !== null &&
+    (openSubtasksOf(completingNow) > 0 || (completingNow.purchases?.length ?? 0) > 0);
+  useLayoutEffect(() => {
+    if (completing !== null && !asking) setCompleting(null);
+  });
 
   useLayoutEffect(() => {
     const box = checkboxOf(toggled.current);
@@ -192,13 +232,14 @@ export function TaskList({
             onToggleComplete={
               onToggleComplete &&
               ((target, completed) => {
-                const open = (target.subtasks ?? []).filter((subtask) => !subtask.completed);
-                if (completed && open.length > 0) {
+                const settles = (target.purchases?.length ?? 0) > 0;
+                if (completed && (openSubtasksOf(target) > 0 || settles)) {
                   toggled.current = target.id;
-                  setCompleting({ task: target, open: open.length });
+                  setCompleting(target);
                 } else applyToggle(target, completed);
               })
             }
+            purchases={purchases}
             text={text}
           />
         ))}
@@ -216,8 +257,8 @@ export function TaskList({
         {list}
       </SortableGroup>
       <DeleteTaskDialog
-        task={deleting}
-        onConfirm={(task) => onDelete(task.id)}
+        task={deleting && (findItem(tasks, deleting.id) ?? deleting)}
+        onConfirm={(task, purchaseIds) => onDelete(task.id, purchaseIds)}
         onClose={(wasDeleted) => {
           deleted.current = wasDeleted;
           setDeleting(null);
@@ -232,11 +273,16 @@ export function TaskList({
         text={text}
       />
       <CompleteTaskDialog
-        task={completing?.task ?? null}
-        openSubtasks={completing?.open ?? 0}
+        task={asking ? completingNow : null}
+        openSubtasks={asking ? openSubtasksOf(completingNow) : 0}
         onConfirm={(task) => {
           setCompleting(null);
           applyToggle(task, true);
+        }}
+        onConfirmWithPurchases={async (task, settled) => {
+          const result = await onCompleteWithPurchases!(task.id, settled);
+          if (result === true) setCompleting(null);
+          return result;
         }}
         onCancel={() => setCompleting(null)}
         onCloseAutoFocus={(event) => {

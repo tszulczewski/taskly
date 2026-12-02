@@ -78,8 +78,9 @@ export function ConfirmDialog({
           <div className="flex flex-col gap-group">
             <DialogPrimitive.Title className="font-strong">{title}</DialogPrimitive.Title>
             {description ? (
-              <DialogPrimitive.Description className="text-muted">
-                {description}
+              // A div, not Radix's default p: a description may hold a choice (spec E04, A5).
+              <DialogPrimitive.Description asChild>
+                <div className="flex flex-col gap-group text-muted">{description}</div>
               </DialogPrimitive.Description>
             ) : null}
           </div>

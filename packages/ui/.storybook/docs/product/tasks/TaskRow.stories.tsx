@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import {
   SortableGroup,
   Surface,
@@ -587,4 +587,44 @@ export const DoAndDont: Story = {
       }}
     />
   ),
+};
+
+/** "Add purchase" (spec E04, Phase 2): a name-only add under the row, linked to it. */
+const purchases = {
+  validate: (title: string) => (title.trim() === "" ? "Enter a name." : undefined),
+  onAdd: fn(answer({ ok: true })),
+} satisfies TaskRowProps["purchases"];
+
+export const AddPurchase: Story = {
+  args: { task: curtainRods, purchases, ...completion },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      canvas.getByRole("button", { name: `More actions for “${curtainRods.title}”` }),
+    );
+    await userEvent.click(await page.findByRole("menuitem", { name: "Add purchase" }));
+    const field = canvas.getByRole("textbox", { name: `Purchase for “${curtainRods.title}”` });
+    await expect(field).toHaveFocus();
+    await userEvent.type(field, "Wall plugs{Enter}");
+    await expect(args.purchases!.onAdd).toHaveBeenCalledWith(curtainRods.id, "Wall plugs");
+    // Done waits while the add is saving.
+    await waitFor(() => expect(field).toHaveValue(""));
+    await userEvent.click(canvas.getByRole("button", { name: "Done" }));
+    await expect(
+      canvas.getByRole("button", { name: `More actions for “${curtainRods.title}”` }),
+    ).toHaveFocus();
+  },
+};
+
+/** "To buy" in the meta line of a row waiting for a purchase (spec E04). */
+export const RequiresPurchase: Story = {
+  args: {
+    task: {
+      ...curtainRods,
+      requiresPurchase: true,
+      purchases: [{ id: "wall-plugs", title: "Wall plugs" }],
+    },
+    ...completion,
+  },
 };

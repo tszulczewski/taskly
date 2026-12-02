@@ -156,7 +156,7 @@ export const DeleteConfirmed: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "More actions for “Seal the bath”" }));
     await userEvent.click(body.getByRole("menuitem", { name: "Delete" }));
     await userEvent.click(await body.findByRole("button", { name: "Delete task" }));
-    await expect(args.onDelete).toHaveBeenCalledWith("seal");
+    await expect(args.onDelete).toHaveBeenCalledWith("seal", []);
     // The row is gone (in the app), so focus goes to the list (decision F6).
     await waitFor(() => expect(canvas.getByRole("list", { name: "Tasks" })).toHaveFocus());
   },

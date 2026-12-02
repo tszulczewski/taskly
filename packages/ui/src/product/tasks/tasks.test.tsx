@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompleteTaskDialog } from "./complete-task-dialog";
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { EstimateRange } from "./estimate-range";
+import { Markers } from "./markers";
 import { type DraftPlaces, QuickAdd } from "./quick-add";
 import { SubtaskProgress } from "./subtask-progress";
 import { TaskForm } from "./task-form";
 import { TaskList, type TaskListProps } from "./task-list";
-import { defaultTaskText } from "./text";
+import { defaultTaskText, plTaskText } from "./text";
 import type { TaskFormValues, TaskItem } from "./types";
 import { TaskRow, type PlaceOptions } from "./task-row";
 import type { Place } from "../places/types";
@@ -883,7 +884,7 @@ describe("TaskList", () => {
     openMenu("Seal the bath");
     await choose("Delete");
     await submitForm("Delete task");
-    expect(onDelete).toHaveBeenCalledWith("seal");
+    expect(onDelete).toHaveBeenCalledWith("seal", []);
     expect(screen.queryByRole("alertdialog")).toBeNull();
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("list", { name: "Tasks" })),
@@ -1476,36 +1477,327 @@ describe("DeleteTaskDialog", () => {
   });
 });
 
-// Characterization (spec E04, Delta "Delete confirmation" and "Completion confirmation"): the two
-// dialogs before purchases. Phase 2 changes these scenarios.
-describe("delete and complete dialogs before purchases (spec E04, characterization)", () => {
-  it("the delete dialog asks with the title only, and confirms with the task", async () => {
+// Spec E04, Delta "Delete confirmation" and "Completion confirmation": the scenarios that replace
+// the characterization of the two dialogs before purchases.
+describe("delete and complete dialogs with purchases (spec E04)", () => {
+  const klej = { id: "klej", title: "Klej" };
+  const fuga = { id: "fuga", title: "Fuga" };
+  const tiles: TaskItem = { ...sealBath, id: "tiles", title: "Płytki", purchases: [klej, fuga] };
+
+  it("the delete dialog names the purchases that go, and sends their ids", async () => {
     const onConfirm = vi.fn(async () => true);
-    render(<DeleteTaskDialog task={paint} onConfirm={onConfirm} onClose={vi.fn()} />);
+    render(<DeleteTaskDialog task={tiles} onConfirm={onConfirm} onClose={vi.fn()} />);
+    const dialog = screen.getByRole("alertdialog", { name: "Delete “Płytki”?" });
+    expect(dialog.textContent).toContain("It also deletes 2 unbought purchases: Klej, Fuga.");
+    await submitForm("Delete task");
+    expect(onConfirm).toHaveBeenCalledWith(tiles, ["klej", "fuga"]);
+  });
+
+  it("the delete dialog stays open with the message when the purchases changed", async () => {
+    const onClose = vi.fn();
+    const onConfirm = vi.fn(async () => "Zakupy się zmieniły. Sprawdź i potwierdź ponownie.");
+    render(<DeleteTaskDialog task={tiles} onConfirm={onConfirm} onClose={onClose} />);
+    await submitForm("Delete task");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Zakupy się zmieniły. Sprawdź i potwierdź ponownie.",
+    );
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("the delete dialog says nothing more without purchases", () => {
+    render(<DeleteTaskDialog task={paint} onConfirm={vi.fn()} onClose={vi.fn()} />);
     const dialog = screen.getByRole("alertdialog", {
       name: "Delete “Paint the ceiling” and its 2 subtasks?",
     });
     expect(dialog.getAttribute("aria-describedby")).toBeNull();
-    await submitForm("Delete task");
-    expect(onConfirm).toHaveBeenCalledWith(paint);
   });
 
-  it("the complete dialog names the open subtasks, offers no choice and confirms with the task", () => {
-    const onConfirm = vi.fn();
+  it("the complete dialog asks once about subtasks and purchases, “Mark as bought” first", async () => {
+    const onConfirmWithPurchases = vi.fn(async () => true);
     render(
-      <CompleteTaskDialog task={paint} openSubtasks={2} onConfirm={onConfirm} onCancel={vi.fn()} />,
+      <CompleteTaskDialog
+        task={{ ...paint, purchases: [klej] }}
+        openSubtasks={2}
+        onConfirm={vi.fn()}
+        onConfirmWithPurchases={onConfirmWithPurchases}
+        onCancel={vi.fn()}
+      />,
     );
     const dialog = screen.getByRole("alertdialog", {
       name: "Complete “Paint the ceiling” and its 2 open subtasks?",
     });
     expect(dialog.textContent).toContain("Reopening the task later does not reopen its subtasks.");
-    expect(within(dialog).queryByRole("radiogroup")).toBeNull();
+    expect(dialog.textContent).toContain("Unbought purchase: Klej.");
+    const choice = within(dialog).getByRole("radiogroup", { name: "What about the purchases?" });
     expect(
-      within(dialog)
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["Complete task", "Cancel"]);
-    fireEvent.click(screen.getByRole("button", { name: "Complete task" }));
-    expect(onConfirm).toHaveBeenCalledWith(paint);
+      within(choice).getByRole("radio", { name: "Mark as bought" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(within(choice).getByRole("radio", { name: "Remove from the list" }));
+    await submitForm("Complete task");
+    expect(onConfirmWithPurchases).toHaveBeenCalledWith(expect.objectContaining({ id: "paint" }), {
+      action: "removed",
+      ids: ["klej"],
+    });
+  });
+
+  it("the complete dialog for purchases only: its own title, waiting, and a refusal kept inside", async () => {
+    let finish: (result: boolean | string) => void = () => {};
+    const onConfirmWithPurchases = vi.fn(
+      () => new Promise<boolean | string>((resolve) => (finish = resolve)),
+    );
+    const onCancel = vi.fn();
+    render(
+      <CompleteTaskDialog
+        task={tiles}
+        openSubtasks={0}
+        onConfirm={vi.fn()}
+        onConfirmWithPurchases={onConfirmWithPurchases}
+        onCancel={onCancel}
+        text={plTaskText}
+      />,
+    );
+    const dialog = screen.getByRole("alertdialog", { name: "Ukończyć „Płytki”?" });
+    expect(dialog.textContent).toContain("Niekupione zakupy: Klej, Fuga.");
+    expect(dialog.textContent).not.toContain("podzadań");
+    await submitForm("Ukończ zadanie");
+    expect(screen.getByRole("button", { name: "Zapisywanie…" })).toBeTruthy();
+    await act(async () => finish("Zakupy się zmieniły. Sprawdź i potwierdź ponownie."));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Zakupy się zmieniły. Sprawdź i potwierdź ponownie.",
+    );
+    await submitForm("Ukończ zadanie");
+    await act(async () => finish(false));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Nie udało się ukończyć zadania. Spróbuj ponownie.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Anuluj" }));
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it("without onConfirmWithPurchases or purchases, it completes at once", async () => {
+    const onConfirm = vi.fn();
+    render(
+      <CompleteTaskDialog task={tiles} openSubtasks={0} onConfirm={onConfirm} onCancel={vi.fn()} />,
+    );
+    await submitForm("Complete task");
+    expect(onConfirm).toHaveBeenCalledWith(tiles);
+  });
+
+  it("counts and shortens the names in both languages", () => {
+    const names = ["A", "B", "C", "D", "E"];
+    expect(defaultTaskText.deletePurchases(["A"])).toBe("It also deletes 1 unbought purchase: A.");
+    expect(defaultTaskText.deletePurchases(names)).toBe(
+      "It also deletes 5 unbought purchases: A, B, C and 2 more.",
+    );
+    expect(plTaskText.deletePurchases(["A", "B"])).toBe("Usunie też 2 niekupione zakupy: A, B.");
+    expect(plTaskText.deletePurchases(names)).toBe(
+      "Usunie też 5 niekupionych zakupów: A, B, C i 2 inne.",
+    );
+    expect(plTaskText.deletePurchases([...names, "F", "G", "H"])).toBe(
+      "Usunie też 8 niekupionych zakupów: A, B, C i 5 innych.",
+    );
+    expect(plTaskText.requiresPurchaseOf(["A", "B", "C", "D"])).toBe(
+      "Wymaga zakupu: A, B, C i 1 inny",
+    );
+    expect(defaultTaskText.requiresPurchaseOf(["A"])).toBe("Requires purchase: A");
+    expect(defaultTaskText.completePurchases(["A", "B"])).toBe("Unbought purchases: A, B.");
+    expect(plTaskText.completePurchases(["A"])).toBe("Niekupiony zakup: A.");
+    expect(defaultTaskText.purchaseFor("Płytki")).toBe("Purchase for “Płytki”");
+    expect(plTaskText.purchaseFor("Płytki")).toBe("Zakup do „Płytki”");
+  });
+});
+
+describe("purchases on task rows (spec E04, Phase 2)", () => {
+  const klej = { id: "klej", title: "Klej" };
+  const blank = (title: string) => (title.trim() === "" ? "Enter a name." : undefined);
+  const purchaseOptions = (onAdd = vi.fn(ok)) => ({ validate: blank, onAdd });
+
+  it("shows “To buy” with the names for screen readers, on open rows only", () => {
+    const { rerender } = render(
+      <ul>
+        <TaskRow
+          task={{ ...sealBath, requiresPurchase: true, purchases: [klej] }}
+          validate={noErrors}
+          onEdit={ok}
+          onRequestDelete={vi.fn()}
+        />
+      </ul>,
+    );
+    const marker = screen.getByText("To buy").closest('[data-slot="marker"]')!;
+    expect(marker.textContent).toContain("Requires purchase: Klej");
+    rerender(
+      <ul>
+        <TaskRow
+          task={{ ...sealBath, requiresPurchase: true, completed: true, purchases: [klej] }}
+          validate={noErrors}
+          onEdit={ok}
+          onRequestDelete={vi.fn()}
+        />
+      </ul>,
+    );
+    expect(screen.queryByText("To buy")).toBeNull();
+  });
+
+  it("“Add purchase” opens a name-only add under the row; Done returns focus to “…”", async () => {
+    const onAdd = vi.fn(ok);
+    renderList({ tasks: [sealBath], purchases: purchaseOptions(onAdd), onToggleComplete: vi.fn() });
+    openMenu("Seal the bath");
+    await choose("Add purchase");
+    const input = field("Purchase for “Seal the bath”");
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "Silikon" } });
+    await submitForm("Add");
+    expect(onAdd).toHaveBeenCalledWith("seal", "Silikon");
+    expect(field("Purchase for “Seal the bath”").value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("textbox", { name: "Purchase for “Seal the bath”" })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "More actions for “Seal the bath”" }),
+    );
+  });
+
+  it("while a purchase saves, the checkbox and Delete wait for it", async () => {
+    let finish: (result: { ok: true }) => void = () => {};
+    const onAdd = vi.fn(() => new Promise<{ ok: true }>((resolve) => (finish = resolve)));
+    renderList({ tasks: [sealBath], purchases: purchaseOptions(onAdd), onToggleComplete: vi.fn() });
+    openMenu("Seal the bath");
+    await choose("Add purchase");
+    fireEvent.change(field("Purchase for “Seal the bath”"), { target: { value: "Silikon" } });
+    await submitForm("Add");
+    const box = screen.getByRole("checkbox", { name: "Complete “Seal the bath”" });
+    expect(box.hasAttribute("disabled")).toBe(true);
+    openMenu("Seal the bath");
+    expect(menuItemDisabled("Delete")).toBe("true");
+    await act(async () => finish({ ok: true }));
+    expect(box.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("has no “Add purchase” on a completed row or without purchases", () => {
+    renderList({
+      tasks: [{ ...sealBath, completed: true }],
+      purchases: purchaseOptions(),
+      onToggleComplete: vi.fn(),
+    });
+    openMenu("Seal the bath");
+    expect(screen.queryByRole("menuitem", { name: "Add purchase" })).toBeNull();
+    cleanup();
+    renderList({ tasks: [sealBath] });
+    openMenu("Seal the bath");
+    expect(screen.queryByRole("menuitem", { name: "Add purchase" })).toBeNull();
+  });
+
+  it("a subtask gets “Add purchase” too", async () => {
+    const onAdd = vi.fn(ok);
+    renderList({ tasks: [paint], purchases: purchaseOptions(onAdd), onToggleComplete: vi.fn() });
+    fireEvent.click(screen.getByRole("button", { name: "Paint the ceiling" }));
+    openMenu("Plaster the cracks");
+    await choose("Add purchase");
+    expect(field("Purchase for “Plaster the cracks”")).toBeTruthy();
+  });
+
+  it("asks before completing a row with purchases, waits, and closes on success", async () => {
+    const onToggleComplete = vi.fn();
+    const onCompleteWithPurchases = vi.fn(async () => true as const);
+    renderList({
+      tasks: [{ ...sealBath, purchases: [klej], requiresPurchase: true }],
+      onToggleComplete,
+      onCompleteWithPurchases,
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Complete “Seal the bath”" }));
+    expect(screen.getByRole("alertdialog", { name: "Complete “Seal the bath”?" })).toBeTruthy();
+    await submitForm("Complete task");
+    expect(onCompleteWithPurchases).toHaveBeenCalledWith("seal", {
+      action: "bought",
+      ids: ["klej"],
+    });
+    expect(onToggleComplete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("the dialogs follow a refetch: new purchases shown, and closed when nothing is left", async () => {
+    const props = {
+      onToggleComplete: vi.fn(),
+      onCompleteWithPurchases: vi.fn(async () => "The purchases changed." as string | boolean),
+      onRetry: vi.fn(),
+      onEdit: ok,
+      onDelete: vi.fn(async () => true),
+      validate: noErrors,
+    };
+    const withPurchases = (purchases: { id: string; title: string }[]) => [
+      { ...sealBath, purchases },
+    ];
+    const { rerender } = render(
+      <TaskList status="ready" tasks={withPurchases([klej])} {...props} />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Complete “Seal the bath”" }));
+    await submitForm("Complete task");
+    expect(screen.getByRole("alert").textContent).toBe("The purchases changed.");
+    rerender(
+      <TaskList
+        status="ready"
+        tasks={withPurchases([klej, { id: "fuga", title: "Fuga" }])}
+        {...props}
+      />,
+    );
+    expect(screen.getByRole("alertdialog").textContent).toContain("Klej, Fuga");
+    rerender(<TaskList status="ready" tasks={withPurchases([])} {...props} />);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    // The delete dialog reads the row as it is now too, and keeps it once it is gone.
+    rerender(<TaskList status="ready" tasks={withPurchases([klej])} {...props} />);
+    openMenu("Seal the bath");
+    await choose("Delete");
+    rerender(<TaskList status="ready" tasks={[paint]} {...props} />);
+    expect(screen.getByRole("alertdialog", { name: "Delete “Seal the bath”?" })).toBeTruthy();
+  });
+});
+
+describe("purchase details (spec E04, Phase 2)", () => {
+  it("Markers shows “To buy” alone when it gets no names", () => {
+    render(<Markers requiresPurchase />);
+    expect(screen.getByText("To buy").getAttribute("aria-hidden")).toBeNull();
+  });
+
+  it("shortens long name lists in English", () => {
+    const names = ["A", "B", "C", "D"];
+    expect(defaultTaskText.requiresPurchaseOf(names)).toBe("Requires purchase: A, B, C and 1 more");
+    expect(defaultTaskText.completePurchases(names)).toBe(
+      "Unbought purchases: A, B, C and 1 more.",
+    );
+  });
+
+  it("a completion that throws keeps the dialog open with the failure", async () => {
+    render(
+      <CompleteTaskDialog
+        task={{ ...sealBath, purchases: [{ id: "klej", title: "Klej" }] }}
+        openSubtasks={0}
+        onConfirm={vi.fn()}
+        onConfirmWithPurchases={vi.fn(async () => Promise.reject(new Error("offline")))}
+        onCancel={vi.fn()}
+      />,
+    );
+    await submitForm("Complete task");
+    expect(screen.getByRole("alert").textContent).toBe("Could not complete the task. Try again.");
+  });
+
+  it("the complete dialog keeps a row gone meanwhile, and closes when its subtasks got completed", () => {
+    const props = {
+      onToggleComplete: vi.fn(),
+      onRetry: vi.fn(),
+      onEdit: ok,
+      onDelete: vi.fn(async () => true),
+      validate: noErrors,
+    };
+    const { rerender } = render(<TaskList status="ready" tasks={[paint, sealBath]} {...props} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Complete “Paint the ceiling”" }));
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    rerender(<TaskList status="ready" tasks={[sealBath]} {...props} />);
+    expect(screen.getByRole("alertdialog").textContent).toContain("Paint the ceiling");
+    const allDone = {
+      ...paint,
+      subtasks: paint.subtasks!.map((subtask) => ({ ...subtask, completed: true })),
+    };
+    rerender(<TaskList status="ready" tasks={[allDone, sealBath]} {...props} />);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });

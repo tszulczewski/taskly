@@ -51,6 +51,13 @@ export interface TaskItem {
   urgent?: boolean;
   /** The places this task belongs to, in the list's order of places (D09, D21; E02-S03). */
   places?: Place[];
+  /**
+   * The unbought purchases its delete or completion settles (spec E04): its own and, for a task,
+   * its subtasks'. The dialogs name them and send their ids.
+   */
+  purchases?: { id: string; title: string }[];
+  /** Shows "To buy" in the meta line: an open row waiting for a purchase (spec E04). */
+  requiresPurchase?: boolean;
   /** Marked done (E03-S01): shown muted and struck through, after the open rows of its group. */
   completed?: boolean;
   /** Subtasks of a task; subtasks have none (one level, spec E01). */

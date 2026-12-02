@@ -1,4 +1,4 @@
-import { polishCount } from "../../lib/polish-plural";
+import { polishCount, polishPlural } from "../../lib/polish-plural";
 import type { SortableText } from "./sortable";
 
 export interface TaskFieldsText {
@@ -95,6 +95,29 @@ export interface TaskText extends TaskFieldsText, SortableText {
   completeTitle: (title: string, openSubtasks: number) => string;
   completeDescription: string;
   completeConfirm: string;
+  /** Purchases linked to tasks (spec E04, Phase 2). */
+  addPurchase: string;
+  /** The name-only quick add's label under a row. */
+  purchaseFor: (title: string) => string;
+  /** The meta line's marker, and what a screen reader hears after it. */
+  requiresPurchase: string;
+  requiresPurchaseOf: (names: string[]) => string;
+  /** The delete dialog's description when purchases go with the row. */
+  deletePurchases: (names: string[]) => string;
+  /** The complete dialog's title without open subtasks. */
+  completeTitleAlone: (title: string) => string;
+  /** A completion with purchases that failed; the dialog stays open. */
+  completeError: string;
+  completePurchases: (names: string[]) => string;
+  purchasesChoice: string;
+  markBought: string;
+  removeFromList: string;
+}
+
+/** The first three names, then how many more (spec E04, UI/UX). */
+export function nameList(names: string[], more: (count: number) => string): string {
+  const shown = names.slice(0, 3).join(", ");
+  return names.length > 3 ? `${shown} ${more(names.length - 3)}` : shown;
 }
 
 /** English first (Luki 5); messages from spec E01, UI/UX. */
@@ -166,9 +189,29 @@ export const defaultTaskText: TaskText = {
     `Complete “${title}” and its ${openSubtasks === 1 ? "open subtask" : `${openSubtasks} open subtasks`}?`,
   completeDescription: "Reopening the task later does not reopen its subtasks.",
   completeConfirm: "Complete task",
+  addPurchase: "Add purchase",
+  purchaseFor: (title) => `Purchase for “${title}”`,
+  requiresPurchase: "To buy",
+  requiresPurchaseOf: (names) => `Requires purchase: ${nameList(names, (n) => `and ${n} more`)}`,
+  deletePurchases: (names) =>
+    `It also deletes ${names.length === 1 ? "1 unbought purchase" : `${names.length} unbought purchases`}: ${nameList(names, (n) => `and ${n} more`)}.`,
+  completeTitleAlone: (title) => `Complete “${title}”?`,
+  completeError: "Could not complete the task. Try again.",
+  completePurchases: (names) =>
+    `${names.length === 1 ? "Unbought purchase" : "Unbought purchases"}: ${nameList(names, (n) => `and ${n} more`)}.`,
+  purchasesChoice: "What about the purchases?",
+  markBought: "Mark as bought",
+  removeFromList: "Remove from the list",
 };
 
 const subtasks = { one: "podzadanie", few: "podzadania", many: "podzadań" };
+const unboughtPurchases = {
+  one: "niekupiony zakup",
+  few: "niekupione zakupy",
+  many: "niekupionych zakupów",
+};
+const others = (count: number) =>
+  `i ${count} ${polishPlural(count, { one: "inny", few: "inne", many: "innych" })}`;
 const openSubtasks = {
   one: "otwarte podzadanie",
   few: "otwarte podzadania",
@@ -246,4 +289,17 @@ export const plTaskText: TaskText = {
       : `Ukończyć „${title}” i jego ${polishCount(open, openSubtasks)}?`,
   completeDescription: "Ponowne otwarcie zadania nie otworzy jego podzadań.",
   completeConfirm: "Ukończ zadanie",
+  addPurchase: "Dodaj zakup",
+  purchaseFor: (title) => `Zakup do „${title}”`,
+  requiresPurchase: "Do kupienia",
+  requiresPurchaseOf: (names) => `Wymaga zakupu: ${nameList(names, others)}`,
+  deletePurchases: (names) =>
+    `Usunie też ${polishCount(names.length, unboughtPurchases)}: ${nameList(names, others)}.`,
+  completeTitleAlone: (title) => `Ukończyć „${title}”?`,
+  completeError: "Nie udało się ukończyć zadania. Spróbuj ponownie.",
+  completePurchases: (names) =>
+    `${names.length === 1 ? "Niekupiony zakup" : "Niekupione zakupy"}: ${nameList(names, others)}.`,
+  purchasesChoice: "Co z zakupami?",
+  markBought: "Oznacz jako kupione",
+  removeFromList: "Usuń z listy",
 };

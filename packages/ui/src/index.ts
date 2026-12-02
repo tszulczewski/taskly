@@ -109,6 +109,7 @@ export {
   TaskRow,
   toDraftPlaces,
   type PlaceOptions,
+  type PurchaseOptions,
   type TaskChange,
   type TaskEdit,
   type TaskRowProps,
@@ -144,6 +145,8 @@ export { SubtaskProgress, type SubtaskProgressProps } from "./product/tasks/subt
 export {
   CompleteTaskDialog,
   type CompleteTaskDialogProps,
+  type PurchaseAction,
+  type SettledCompletion,
 } from "./product/tasks/complete-task-dialog";
 export { defaultExpensesText, plExpensesText, type ExpensesText } from "./product/expenses/text";
 export {
