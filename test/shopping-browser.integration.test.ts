@@ -54,14 +54,20 @@ describe("the shopping list in the browser (#114, sign-up closed)", () => {
       return { value: field.value, focused: document.activeElement === field };
     })()`);
 
-  /** Whether the top bar's controls share one line, and whether the page scrolls sideways. */
+  /**
+   * The top bar's controls: whether they share one line without wrapping, whether any two overlap
+   * (a link hidden under the theme switch, QA of #120), and whether the page scrolls sideways.
+   */
   const topBar = () =>
-    browser.evaluate<{ oneRow: boolean; overflow: boolean }>(`(() => {
+    browser.evaluate<{ oneRow: boolean; overlap: boolean; overflow: boolean }>(`(() => {
       const bar = document.querySelector('[data-slot="app-header"] > div > div');
-      const tops = [...bar.children].flatMap((part) => [...part.querySelectorAll("a, button, [role=radiogroup]")])
-        .map((e) => Math.round(e.getBoundingClientRect().top));
+      const boxes = [...bar.querySelectorAll("nav a, [role=radiogroup], button[aria-haspopup=menu]")]
+        .map((e) => e.getBoundingClientRect());
+      const tops = boxes.map((b) => Math.round(b.top));
+      const overlap = boxes.some((a, i) => boxes.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1));
       return {
-        oneRow: Math.max(...tops) - Math.min(...tops) < 20,
+        oneRow: Math.max(...tops) - Math.min(...tops) < 20 && boxes.every((b) => b.height <= 48),
+        overlap,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
       };
     })()`);
@@ -101,7 +107,7 @@ describe("the shopping list in the browser (#114, sign-up closed)", () => {
     // down to 320px (spec E04, UI/UX).
     for (const width of [390, 320]) {
       browser.setViewport(width, 844);
-      expect(topBar(), `at ${width}px`).toEqual({ oneRow: true, overflow: false });
+      expect(topBar(), `at ${width}px`).toEqual({ oneRow: true, overlap: false, overflow: false });
     }
     browser.reload();
     await browser.waitForHydrated(FIELD);
@@ -155,6 +161,24 @@ describe("the shopping list in the browser (#114, sign-up closed)", () => {
       await expectShown({ open: ["Silikon"] });
     } finally {
       browser.unroute("**/api/shopping/items/*");
+    }
+  });
+
+  it("keeps the Polish top bar in one row at 320px, sign-out as an icon", async () => {
+    browser.setLanguage("pl-PL,pl;q=0.9");
+    try {
+      await openShopping("polish");
+      browser.setViewport(320, 640);
+      await browser.waitForText("Lista zakupów");
+      expect(topBar()).toEqual({ oneRow: true, overlap: false, overflow: false });
+      expect(
+        browser.evaluate<string | null>(
+          `document.querySelector('button[aria-haspopup=menu]').getAttribute("aria-label")`,
+        ),
+      ).toBe("Wyloguj się");
+    } finally {
+      browser.clearHeaders();
+      browser.setViewport(1280, 577);
     }
   });
 

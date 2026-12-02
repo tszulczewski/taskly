@@ -1,9 +1,11 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useLayoutEffect, useState, type ElementType } from "react";
 import { Alert } from "../../components/ui/alert";
 import { Button } from "../../components/ui/button";
 import { Link } from "../../components/ui/link";
+import { Tooltip } from "../../components/ui/tooltip";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../../components/ui/menu";
 import { cn } from "../../lib/cn";
 import { defaultAppHeaderText, type AppHeaderText } from "./text";
@@ -129,11 +131,16 @@ export function AppHeader({
             <ThemeToggle value={theme} onValueChange={onThemeChange} text={t} />
             {/* While busy the trigger keeps focus but opens nothing (Button `loading`). */}
             <Menu open={open} onOpenChange={(next) => setOpen(next && !pending)}>
-              <MenuTrigger asChild>
-                <Button variant="ghost" loading={pending}>
-                  {t.signOut}
-                </Button>
-              </MenuTrigger>
+              {/* Below 640px only the icon, with the name in a tooltip (N4), so the bar keeps one row
+                  at 320px once the page links are there (spec E04); the word from 640px. */}
+              <Tooltip>
+                <MenuTrigger asChild aria-label={t.signOut}>
+                  <Button variant="ghost" loading={pending} aria-label={t.signOut}>
+                    <LogOut aria-hidden="true" className="wide:hidden" />
+                    <span className="hidden wide:inline">{t.signOut}</span>
+                  </Button>
+                </MenuTrigger>
+              </Tooltip>
               <MenuContent>
                 <MenuItem onSelect={() => run(signOutThisDevice, "signOutFailed")}>
                   {t.signOutThisDevice}
