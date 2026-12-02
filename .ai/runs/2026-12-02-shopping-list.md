@@ -86,7 +86,7 @@ Phases and Steps mirror the spec's Implementation Plan (steps 1–17); see the s
 
 ## Problems / open questions
 
-- Paused 2026-12-02 by the owner (no internet) during 2.3. Done in 2.3 (WIP commit): `pendingPurchases` / `requiresPurchase` on task views, `purchasesToSettle`, `link` on `ShoppingItemView`; core and app unit tests green. Still to do in 2.3: an integration test that a non-member reader gets `link: null`, `ShoppingItemRow` showing the link (the app already maps it), then the full step 2.3 checks. Commits after 768defc are local only (not pushed).
+- Paused 2026-12-02 by the owner (no internet) during 2.3, resumed the same day; the rest of 2.3 is done. Done in 2.3 (WIP commit): `pendingPurchases` / `requiresPurchase` on task views, `purchasesToSettle`, `link` on `ShoppingItemView`; core and app unit tests green. Still to do in 2.3: an integration test that a non-member reader gets `link: null`, `ShoppingItemRow` showing the link (the app already maps it), then the full step 2.3 checks. Commits after 768defc are local only (not pushed).
 - Found in 2.3: drizzle drops table names in a one-table query, so a raw `sql` subquery that interpolates columns (`${tasks.listId}`) lost its qualifiers and the membership check became `list_id = list_id` (a title leak). The subquery now uses explicit aliases; a lesson to record.
 
 ## Lessons recorded

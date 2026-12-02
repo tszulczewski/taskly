@@ -4,14 +4,15 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
-import { ensureShoppingList } from "./lists";
-import { shoppingListViewSchema } from "./schemas";
+import { ensureDefaultList, ensureShoppingList } from "./lists";
+import { shoppingListViewSchema, taskListResponseSchema } from "./schemas";
 import {
   addShoppingItem,
   deleteShoppingItem,
   listShoppingItems,
   updateShoppingItem,
 } from "./shopping";
+import { createTask, listTasks, setTaskCompleted } from "./tasks";
 
 const url = process.env.DATABASE_URL;
 const run = `shop${Date.now()}`;
@@ -107,6 +108,67 @@ describe.skipIf(!url)("shopping service (real PostgreSQL, spec E04)", () => {
     await expect(updateShoppingItem(db, ids.ann, item.id, { bought: true })).rejects.toEqual(
       new NotFoundError("Shopping item"),
     );
+  });
+
+  describe("purchases linked to tasks (Phase 2)", () => {
+    /** An item on `listId` for `taskId`, written directly: `addPurchase` comes in step 12. */
+    async function linked(listId: string, taskId: string, title: string, bought = false) {
+      const [row] = await db
+        .insert(schema.shoppingItems)
+        .values({
+          listId,
+          taskId,
+          title,
+          position: `${Date.now()}${Math.random()}`,
+          checked: bought,
+          checkedAt: bought ? new Date() : null,
+        })
+        .returning({ id: schema.shoppingItems.id });
+      return row!.id;
+    }
+
+    it("names the task for a member of its list and hides it from anyone else", async () => {
+      const projectList = await ensureDefaultList(db, ids.ann);
+      const task = await createTask(db, ids.ann, projectList, { title: "Płytki" });
+      const itemId = await linked(annList, task.id, "Klej do płytek");
+      const forAnn = await listShoppingItems(db, ids.ann, annList);
+      expect(forAnn.open.find((item) => item.id === itemId)?.link).toEqual({
+        taskId: task.id,
+        title: "Płytki",
+      });
+      // Vi reads Ann's shopping list but is no member of the task's list.
+      const forVi = await listShoppingItems(db, ids.vi, annList);
+      expect(forVi.open.find((item) => item.id === itemId)?.link).toBeNull();
+    });
+
+    it("shows a row's unbought purchases and the marker on open rows only", async () => {
+      const projectList = await ensureDefaultList(db, ids.ann);
+      const bathroom = await createTask(db, ids.ann, projectList, { title: "Łazienka" });
+      const grout = await createTask(db, ids.ann, projectList, {
+        title: "Fugowanie",
+        parentId: bathroom.id,
+      });
+      const subtaskId = grout.subtasks[0]!.id;
+      const fuga = await linked(annList, subtaskId, "Fuga");
+      await linked(annList, subtaskId, "Kupiona", true);
+      const view = async () =>
+        taskListResponseSchema
+          .parse(await listTasks(db, ids.ann, projectList))
+          .find((task) => task.id === bathroom.id)!;
+
+      expect(await view()).toMatchObject({
+        pendingPurchases: [],
+        requiresPurchase: true,
+        subtasks: [{ pendingPurchases: [{ id: fuga, title: "Fuga" }], requiresPurchase: true }],
+      });
+      await setTaskCompleted(db, ids.ann, subtaskId, { completed: true });
+      expect(await view()).toMatchObject({
+        requiresPurchase: false,
+        subtasks: [{ pendingPurchases: [{ id: fuga, title: "Fuga" }], requiresPurchase: false }],
+      });
+      await updateShoppingItem(db, ids.ann, fuga, { bought: true });
+      expect((await view()).subtasks[0]!.pendingPurchases).toEqual([]);
+    });
   });
 
   it("refuses one of two concurrent adds with 409 when both pick the same top key", async () => {
