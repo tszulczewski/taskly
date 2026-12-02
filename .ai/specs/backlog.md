@@ -55,3 +55,7 @@ The owner requested choosing/creating places before Add for tasks and subtasks a
 ## 2026-12-02 — new E04 (shopping list), parked epic renumbered E05
 
 Source: brief `briefs/2026-12-02-shopping-list.md` (om-brainstorm with the owner). After daily use of version 1 the owner named three gaps: the shopping list, a Polish UI and a more visible "Add places". The phone-friendly quick shopping list in the product brief’s post-version-1 scope left the parked epic and became the new E04 #113, extended with a link to tasks (E04-S01 #114, E04-S02 #115). Everything else in the old parked E04 stays parked under E05, on the same issue #14 (renumbered). Two standalone issues outside any epic ship before E04: #111 Polish UI translation (decision 8 of 2026-11-03: translate at the end of version 1), #112 "Add places" as a framed chip. The E04 spec is not written yet; the owner decides when to start it.
+
+## 2026-12-02 — E04 implemented
+
+Spec `implemented/2026-12-02-shopping-list.md`, both phases in PR #120: the shopping list at `/shopping` (E04-S01 #114) and purchases linked to tasks with the "requires purchase" marker and purchase-aware delete and complete (E04-S02 #115). The living requirements are in `capabilities/shopping-list.md`, `capabilities/task-deletion.md` and `capabilities/task-completion.md`. After the merge, tick both stories in epic #113 and close it (lesson 2026-11-16).

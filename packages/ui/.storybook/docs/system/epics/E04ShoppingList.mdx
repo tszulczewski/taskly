@@ -4,7 +4,7 @@ import { Meta } from "@storybook/addon-docs/blocks";
 
 # E04 Shopping list
 
-Backlog E04: E04-S01 a shopping list with quick adding, E04-S02 purchases linked to tasks. Spec: `.ai/specs/2026-12-02-shopping-list.md`. The owner moved it into the current scope on 2026-12-02 (product brief D28).
+Backlog E04: E04-S01 a shopping list with quick adding, E04-S02 purchases linked to tasks. Spec: `.ai/specs/implemented/2026-12-02-shopping-list.md` (both phases). The owner moved it into the current scope on 2026-12-02 (product brief D28).
 
 ## Flow
 
@@ -12,19 +12,23 @@ Backlog E04: E04-S01 a shopping list with quick adding, E04-S02 purchases linked
 2. The owner types "Tile adhesive" and presses Enter: it comes first among the items to buy, next to the field, which stays focused and empty for the next one (A6).
 3. In the shop a tick moves an item into "Bought (n)", closed by default; unchecking it there puts it back where it was.
 4. "…" on a row: Edit turns the row into its form in place; Delete removes the item at once, with no question.
+5. On the task list, "Add purchase" in a task's or subtask's "…" opens the same name-only add under the row; the item goes on the shopping list as "Tile adhesive · Tiles", and the row shows "To buy" until it is bought (E04-S02).
+6. Deleting such a row names its unbought purchases in the question and deletes them with it; completing it asks once, about open subtasks and purchases together, with "Mark as bought" (the default) or "Remove from the list". If another device changed the purchases meanwhile, the question stays open, shows the current ones and says so.
 
 ## Screens and stories
 
-| State                                  | Story                                                                                                                                                                                                                                                                    |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ready; first load; failed; empty       | [Ready](?path=/story/product-shopping-shopping-list--ready), [First Load](?path=/story/product-shopping-shopping-list--first-load), [Load Failed](?path=/story/product-shopping-shopping-list--load-failed), [Empty](?path=/story/product-shopping-shopping-list--empty) |
-| Everything bought; pending and refused | [All Bought](?path=/story/product-shopping-shopping-list--all-bought), [Pending And Refused](?path=/story/product-shopping-shopping-list--pending-and-refused)                                                                                                           |
-| Add, tick and undo, edit and delete    | [Add Keeps Focus](?path=/story/product-shopping-shopping-list--add-keeps-focus), [Check And Undo](?path=/story/product-shopping-shopping-list--check-and-undo), [Edit And Delete](?path=/story/product-shopping-shopping-list--edit-and-delete)                          |
-| Polish; the top bar's page links       | [Polish](?path=/story/product-shopping-shopping-list--polish), [With Pages](?path=/story/product-app-shell-app-shell--with-pages)                                                                                                                                        |
+| State                                  | Story                                                                                                                                                                                                                                                                                           |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ready; first load; failed; empty       | [Ready](?path=/story/product-shopping-shopping-list--ready), [First Load](?path=/story/product-shopping-shopping-list--first-load), [Load Failed](?path=/story/product-shopping-shopping-list--load-failed), [Empty](?path=/story/product-shopping-shopping-list--empty)                        |
+| Everything bought; pending and refused | [All Bought](?path=/story/product-shopping-shopping-list--all-bought), [Pending And Refused](?path=/story/product-shopping-shopping-list--pending-and-refused)                                                                                                                                  |
+| Add, tick and undo, edit and delete    | [Add Keeps Focus](?path=/story/product-shopping-shopping-list--add-keeps-focus), [Check And Undo](?path=/story/product-shopping-shopping-list--check-and-undo), [Edit And Delete](?path=/story/product-shopping-shopping-list--edit-and-delete)                                                 |
+| Purchases on task rows                 | [Add Purchase](?path=/story/product-tasks-task-row--add-purchase), [Requires Purchase](?path=/story/product-tasks-task-row--requires-purchase), [Markers › Requires Purchase](?path=/story/product-tasks-markers--requires-purchase)                                                            |
+| Delete and complete with purchases     | [Delete › With Purchases](?path=/story/product-tasks-delete-task-dialog--with-purchases), [Complete › Subtasks And Purchases](?path=/story/product-tasks-complete-task-dialog--subtasks-and-purchases), [Purchases Changed](?path=/story/product-tasks-complete-task-dialog--purchases-changed) |
+| Polish; the top bar's page links       | [Polish](?path=/story/product-shopping-shopping-list--polish), [With Pages](?path=/story/product-app-shell-app-shell--with-pages)                                                                                                                                                               |
 
 ## Components
 
-`ShoppingList`, `ShoppingItemRow`, `ItemQuickAdd` (`src/product/shopping/`): the recipes for a list that is not tasks (Patterns › List, N1, N5), adding by name alone (Patterns › Quick capture, N3) and changing an item with only a name (Patterns › Inline edit, O1), now built. `AppHeader` gains the page links.
+`ShoppingList`, `ShoppingItemRow`, `ItemQuickAdd` (`src/product/shopping/`): the recipes for a list that is not tasks (Patterns › List, N1, N5), adding by name alone (Patterns › Quick capture, N3) and changing an item with only a name (Patterns › Inline edit, O1), now built. `AppHeader` gains the page links. For E04-S02: `Markers` gains "To buy" (a cart and the word; the names for screen readers, not interactive, A11), `TaskRow` gains "Add purchase", `DeleteTaskDialog` names the purchases, and `CompleteTaskDialog` holds a `RadioGroup` in its description (A5; `ConfirmDialog`'s description is now a `div`, so it can hold one).
 
 ## Decisions that shape it
 

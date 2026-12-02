@@ -1,9 +1,9 @@
 # Shopping list linked to tasks (E04)
 
 - **Date:** 2026-12-02
-- **Status:** draft
+- **Status:** implemented (PR #120, 2026-12-02)
 - **Epic:** #113 (stories #114 E04-S01, #115 E04-S02)
-- **Brief:** [`briefs/2026-12-02-shopping-list.md`](briefs/2026-12-02-shopping-list.md) (om-brainstorm with the owner, 2026-12-02). Its Resolved-unknowns table is binding here.
+- **Brief:** [`briefs/2026-12-02-shopping-list.md`](../briefs/2026-12-02-shopping-list.md) (om-brainstorm with the owner, 2026-12-02). Its Resolved-unknowns table is binding here.
 - **Depends on:** #111 (Polish UI translation), merged in #119. The new screens follow its language setup from the start (UI/UX, Language).
 
 Extends: `.ai/specs/implemented/2026-10-16-tasks-and-subtasks.md` — delete confirmation
@@ -216,7 +216,7 @@ All routes are wrapped in `apiHandler`, use `requireUser`, return the standard e
 - **Delete dialog.** The title is unchanged. A description is added when purchases exist: "Usunie też 2 niekupione zakupy: Klej, Fuga." After 3 names: "…i 2 inne."
 - **Complete dialog.** It opens when the row has open subtasks **or** purchases to settle, as one dialog (AC6). Its description holds the existing subtask sentence when open subtasks exist, the purchase names, and a `RadioGroup` "Co z zakupami?": **Oznacz jako kupione** (default) or **Usuń z listy**. Buttons: **Ukończ** and **Anuluj**. A subtask with purchases gets the same dialog without the subtask sentence. On a 409 `PURCHASES_CHANGED_MESSAGE` the dialog stays open, refetches, shows the new list and the inline error "Zakupy się zmieniły. Sprawdź i potwierdź ponownie."
 
-Proposed mockups (illustrative, not accepted designs): see the PR evidence comment; sources in `assets/shopping-list/`.
+Proposed mockups (illustrative, not accepted designs): see the PR evidence comment; sources in `../assets/shopping-list/`.
 
 ## 📝 Edge Cases & Failure Scenarios
 

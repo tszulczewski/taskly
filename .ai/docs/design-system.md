@@ -57,10 +57,10 @@ Import everything from `@taskly/ui`. One line each; the Storybook page of each c
 | Estimate range | `EstimateRange` | The right end of a task or subtask row: a range, one exact amount, or a task's sum of subtasks (R12, R18). | Typing an amount (Input); a real cost; the future expenses total. |
 | Delete task dialog | `DeleteTaskDialog` | “Delete” in a row's menu; TaskList opens it. | Any other confirmation (ConfirmDialog); undo after the fact (there is none). |
 | Drag handle | `DragHandle, SortableGroup` | Rows of a list that can be reordered, from 640px. | Below 640px (long press, Move up / down); pending or completed rows. |
-| Markers | `Markers` | The meta line of a row, after the places. | Setting a marker (row menu); a place (PlaceTag); a warning (Alert). |
+| Markers | `Markers` | The meta line of a row, after the places; "To buy" for a row waiting for a purchase (spec E04). | Setting a marker (row menu); a place (PlaceTag); a warning (Alert). |
 | Task checkbox | `TaskCheckbox` | Every row once the list has completion. | A choice in a form (Checkbox); markers; completing many tasks at once. |
 | Subtask progress | `SubtaskProgress` | The meta line of a task with subtasks, with completion. | A list without completion (“3 subtasks”); a bar or a percentage. |
-| Complete task dialog | `CompleteTaskDialog` | Checking a task with at least one open subtask; TaskList opens it. | A task without open subtasks, a subtask, reopening: act at once. |
+| Complete task dialog | `CompleteTaskDialog` | Checking a task with at least one open subtask, or a task or subtask with unbought purchases (one question, "Mark as bought" / "Remove from the list", spec E04); TaskList opens it. | Nothing to ask (no open subtask, no purchase), reopening: act at once. |
 | Place tag | `PlaceTag` | The meta line of a row; next to a place in the picker. | Choosing places (PlacePicker); markers; filtering (not in version 1). |
 | Place picker | `PlacePicker` | The popover that “Places…” in a row's menu or “Add places” in its meta line opens. | Showing places (PlaceTag); markers; a separate page to manage places. |
 | Place color picker | `PlaceColorPicker` | Editing a place's colour; any of the ten, also one in use (D26). | Creating a place (the app picks the colour); any colour outside the ten. |
