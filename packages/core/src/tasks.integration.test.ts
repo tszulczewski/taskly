@@ -785,14 +785,12 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         async (tx) => {
           // What `addPurchase` does: the row `FOR UPDATE`, then the insert.
           await tx.select().from(schema.tasks).where(eq(schema.tasks.id, subtask)).for("update");
-          await tx
-            .insert(schema.shoppingItems)
-            .values({
-              listId: shopping,
-              taskId: subtask,
-              title: "Late",
-              position: `${Date.now()}`,
-            });
+          await tx.insert(schema.shoppingItems).values({
+            listId: shopping,
+            taskId: subtask,
+            title: "Late",
+            position: `${Date.now()}`,
+          });
         },
         () => setTaskCompleted(db, ids.alice, taskId, { completed: true }),
       );
