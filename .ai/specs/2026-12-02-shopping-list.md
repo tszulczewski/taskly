@@ -4,7 +4,7 @@
 - **Status:** draft
 - **Epic:** #113 (stories #114 E04-S01, #115 E04-S02)
 - **Brief:** [`briefs/2026-12-02-shopping-list.md`](briefs/2026-12-02-shopping-list.md) (om-brainstorm with the owner, 2026-12-02). Its Resolved-unknowns table is binding here.
-- **Depends on:** #111 (Polish UI translation). Implementation starts after #111 merges, so the new screens are built in Polish from the start.
+- **Depends on:** #111 (Polish UI translation), merged in #119. The new screens follow its language setup from the start (UI/UX, Language).
 
 Extends: `.ai/specs/implemented/2026-10-16-tasks-and-subtasks.md` — delete confirmation
 Extends: `.ai/specs/implemented/2026-11-03-completion-and-future-expenses.md` — completion dialog (#20 AC8)
@@ -145,8 +145,8 @@ Frozen by: `packages/ui/src/product/tasks/tasks.test.tsx` (complete dialog) and 
 | `db` | Migration on `shopping_items` (Data Model). No new table. |
 | `core` (isomorphic) | Zod: `shoppingItemInput`, `shoppingItemPatch`, `shoppingItemViewSchema`, `shoppingListViewSchema`, `addPurchaseInput`; `completionInput` + optional `purchases`; new `deleteTaskInput`; `taskViewSchema` + `pendingPurchases`, `requiresPurchase`; `PURCHASES_CHANGED_MESSAGE`. |
 | `core/server` | `ensureShoppingList` (mirror of `ensureDefaultList`, kind `shopping`); `shopping.ts`: `listShoppingItems`, `addShoppingItem`, `updateShoppingItem`, `deleteShoppingItem`, `addPurchase`; `tasks.ts`: `lockTaskTree`, purchase-aware `deleteTask` and `setTaskCompleted`; `readPurchases` added to the view builders. |
-| `app` | `/shopping` page; Route Handlers below; `use-shopping.ts` (TanStack Query, optimistic add/check/edit/delete); task hooks pass purchase ids; header `Link`s. |
-| `ui` | `product/shopping/`: `ShoppingList`, `ShoppingItemRow` (existing `Checkbox` + `Label`, N5), `text.ts`; `QuickAdd` reused; `Markers` gains `requiresPurchase`; `TaskRow` menu gains "Dodaj zakup"; `DeleteTaskDialog` and `CompleteTaskDialog` gain a purchases list (the latter a `RadioGroup` in its description); `AppHeader` gains nav links. Storybook stories for each. |
+| `app` | `app/[lang]/shopping/page.tsx` (served at `/shopping`; the URL carries no language, #111 L3); Route Handlers below; the page's texts in `lib/text.ts` (`appText`, Polish and English); `PURCHASES_CHANGED_MESSAGE` translated at this edge (`translateMessage` / `translateResult`), never in core; `use-shopping.ts` (TanStack Query, optimistic add/check/edit/delete); task hooks pass purchase ids; header `Link`s. |
+| `ui` | `product/shopping/`: `ShoppingList`, `ShoppingItemRow` (existing `Checkbox` + `Label`, N5), `text.ts` (`defaultShoppingText` + `plShoppingText`, bundled in `uiText`; the new marker, menu item and dialog texts extend the existing `pl…` / `default…` objects); `QuickAdd` reused; `Markers` gains `requiresPurchase`; `TaskRow` menu gains "Dodaj zakup"; `DeleteTaskDialog` and `CompleteTaskDialog` gain a purchases list (the latter a `RadioGroup` in its description); `AppHeader` gains nav links. Storybook stories for each. |
 
 Authorization stays in core. Shopping item services resolve the item's `list_id` and call `requireRole` (`read` / `write`). `addPurchase` calls `requireTaskRole(task, "write")` for the task, then `ensureShoppingList(actor)` and `requireRole(shoppingList, "write")`. The item always goes into the **actor's** list, which in E05 means an editor's purchase lands on the editor's own list.
 
@@ -208,7 +208,7 @@ All routes are wrapped in `apiHandler`, use `requireUser`, return the standard e
 
 ## 📝 UI/UX
 
-All copy is Polish (#111); English strings exist only for the catalog #111 sets up. Lowercase, **ty** form, no exclamation marks (design-system language rules).
+**Language.** The copy below is the Polish text, written first. As #111 set up, every new string also gets its English counterpart, and the browser's language picks one on each request with no switch (decision L3, design-system Language). Polish: lowercase, **ty** form, no exclamation marks (design-system language rules). Glossary additions: shopping list → lista zakupów, purchase → zakup, bought → kupione.
 
 - **Navigation.** The top bar gets two `Link`s, **Zadania** (`/`) and **Zakupy** (`/shopping`), with `aria-current` on the active one. They fit in one row at 320 px, next to the theme switch and the menu. No tabs and no bottom navigation (design system P4, E1).
 - **`/shopping`.** One `Surface`: `QuickAdd` (text only, placeholder "Dodaj zakup…", `enterKeyHint="done"`, stays focused after Enter, no description toggle). Below it the open items. Each row is a `Checkbox` with a visible `Label` (N5), then the link as muted text "· Płytki", then a "…" `Menu` with Edytuj and Usuń. Edytuj turns the label into an inline `Input`, as `TaskForm` does for a title. Under the open items, a `Collapsible` "Kupione (n)", collapsed by default and hidden when n = 0. Empty state: "Lista zakupów jest pusta. Dodaj pierwszą rzecz powyżej." Touch targets are 44 px on phones (V1). First load: `Skeleton`; a failed load: `ErrorState` with "Spróbuj ponownie".
@@ -286,8 +286,8 @@ None needs human confirmation before merge: each is reversible without a data lo
 3. **`ensureShoppingList`.** Mirrors `ensureDefaultList` (kind `shopping`, the same partial unique index, an owner membership). `ensureDefaultList` already filters `kind = project`; add a test that the shopping list never becomes the default task list. Replace the stub tests. Integration: concurrent first calls return one list.
 4. **Shopping services.** `listShoppingItems`, `addShoppingItem` (top key via `positionBetween(null, first)`), `updateShoppingItem`, `deleteShoppingItem`, all through `requireRole` on the item's list. 23505 → 409. Unit + integration tests: success, non-member 404, a viewer's write 403 (membership row set by hand), concurrent adds.
 5. **Route Handlers.** `GET /api/shopping`, `POST /api/shopping/items`, `PATCH|DELETE /api/shopping/items/[itemId]`, with route unit tests.
-6. **UI components.** `packages/ui/src/product/shopping/`: `ShoppingList`, `ShoppingItemRow`, `text.ts`, stories (both themes, axe, play tests for add-keeps-focus, check → bought section, undo, edit, delete). `AppHeader` nav links + story.
-7. **App wiring.** `/shopping` page (partially prerendered as the other pages, CSP nonce), `use-shopping.ts` with optimistic add, check, edit and delete and rollback, query keys, shell nav. Unit tests.
+6. **UI components.** `packages/ui/src/product/shopping/`: `ShoppingList`, `ShoppingItemRow`, `text.ts` (English default + Polish, added to `uiText`), stories (both themes, a "Polish" story, axe, play tests for add-keeps-focus, check → bought section, undo, edit, delete). `AppHeader` nav links + story.
+7. **App wiring.** `app/[lang]/shopping/page.tsx` (texts from `getAppText()` / `useAppText()`; partially prerendered as the other pages, CSP nonce), `use-shopping.ts` with optimistic add, check, edit and delete and rollback, query keys, shell nav. Unit tests.
 8. **Browser test.** `test/shopping-browser.integration.test.ts`: add three items at 390 px with the field keeping focus, check one, undo, edit, delete, blank refusal, a refused save rolling back, and user isolation (second account sees an empty list). Update the threat model and the design-system doc. Full gate. Manual check on a phone (PWA).
 
 ### Phase 2: links to tasks (#115)
