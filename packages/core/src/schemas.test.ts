@@ -11,6 +11,10 @@ import {
   futureExpensesResponseSchema,
   groszeSchema,
   setPasswordInput,
+  shoppingItemInput,
+  shoppingItemPatch,
+  shoppingItemViewSchema,
+  shoppingListViewSchema,
   signInInput,
   signUpInput,
   subtaskViewSchema,
@@ -499,5 +503,67 @@ describe("response schemas", () => {
     expect(
       taskListResponseSchema.safeParse([task, { ...task, unestimatedSubtasks: undefined }]).success,
     ).toBe(false);
+  });
+});
+
+describe("shopping schemas (spec E04)", () => {
+  const item = {
+    id: "3f1c1e7e-8f5a-4c55-9a59-0f3cc5b4a2d1",
+    title: "Klej do płytek",
+    bought: false,
+    boughtAt: null,
+    position: "a0",
+  };
+
+  it("trims an item's text and keeps only the text", () => {
+    expect(shoppingItemInput.parse({ title: "  Klej  ", listId: "x", checked: true })).toEqual({
+      title: "Klej",
+    });
+  });
+
+  it.each([
+    ["", "Enter a name."],
+    ["   ", "Enter a name."],
+    ["a".repeat(201), "Enter at most 200 characters."],
+  ])("rejects the text %j with its message", (title, message) => {
+    expect(errors(shoppingItemInput.safeParse({ title }))).toEqual({ title: [message] });
+  });
+
+  it("accepts a 200-character text", () => {
+    expect(shoppingItemInput.parse({ title: "a".repeat(200) }).title).toHaveLength(200);
+  });
+
+  it("patches the text, the bought flag or both, and only those keys", () => {
+    expect(shoppingItemPatch.parse({ bought: true, position: "zz" })).toEqual({ bought: true });
+    expect(shoppingItemPatch.parse({ title: " Fuga " })).toEqual({ title: "Fuga" });
+    expect(shoppingItemPatch.parse({ title: "Fuga", bought: false })).toEqual({
+      title: "Fuga",
+      bought: false,
+    });
+  });
+
+  it.each([{}, { title: undefined }, { checked: true }])("refuses an empty patch %j", (patch) => {
+    const result = shoppingItemPatch.safeParse(patch);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe("Change at least one field.");
+  });
+
+  it("refuses a blank text and a bought flag that is not a boolean", () => {
+    expect(errors(shoppingItemPatch.safeParse({ title: " " }))).toEqual({
+      title: ["Enter a name."],
+    });
+    expect(shoppingItemPatch.safeParse({ bought: "true" }).success).toBe(false);
+  });
+
+  it("accepts open and bought items and rejects a bought time without an offset", () => {
+    const bought = { ...item, bought: true, boughtAt: "2026-12-02T10:00:00.000Z" };
+    expect(shoppingListViewSchema.parse({ open: [item], bought: [bought] })).toEqual({
+      open: [item],
+      bought: [bought],
+    });
+    expect(
+      shoppingItemViewSchema.safeParse({ ...bought, boughtAt: "2026-12-02 10:00" }).success,
+    ).toBe(false);
+    expect(shoppingListViewSchema.safeParse({ open: [item] }).success).toBe(false);
   });
 });

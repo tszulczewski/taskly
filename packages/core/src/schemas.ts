@@ -170,6 +170,45 @@ export const futureExpensesResponseSchema = z.object({
 });
 export type FutureExpenses = z.infer<typeof futureExpensesResponseSchema>;
 
+/** A shopping item's text (spec E04): text only, as short as a task title. */
+const shoppingTitle = z
+  .string()
+  .trim()
+  .min(1, "Enter a name.")
+  .max(TITLE_MAX, `Enter at most ${TITLE_MAX} characters.`);
+
+/** `POST /api/shopping/items`: the item goes on the session user's own list, never a chosen one. */
+export const shoppingItemInput = z.object({ title: shoppingTitle });
+export type ShoppingItemInput = z.infer<typeof shoppingItemInput>;
+
+/** `PATCH /api/shopping/items/[itemId]`: only the keys present are written. */
+export const shoppingItemPatch = z
+  .object({ title: shoppingTitle, bought: z.boolean() })
+  .partial()
+  .refine((fields) => Object.values(fields).some((value) => value !== undefined), {
+    message: "Change at least one field.",
+  });
+export type ShoppingItemPatch = z.infer<typeof shoppingItemPatch>;
+
+/** One shopping item; the DB column `checked` is `bought` here. */
+export const shoppingItemViewSchema = z.object({
+  id: z.uuid(),
+  title: z.string().min(1).max(TITLE_MAX),
+  bought: z.boolean(),
+  /** When it was marked bought (ISO 8601); null while open. */
+  boughtAt: z.iso.datetime({ offset: true }).nullable(),
+  /** The stored fractional key: opaque to the client, only compared bytewise. */
+  position: z.string(),
+});
+export type ShoppingItemView = z.infer<typeof shoppingItemViewSchema>;
+
+/** `GET /api/shopping`: open items in list order, bought ones newest first. */
+export const shoppingListViewSchema = z.object({
+  open: z.array(shoppingItemViewSchema),
+  bought: z.array(shoppingItemViewSchema),
+});
+export type ShoppingListView = z.infer<typeof shoppingListViewSchema>;
+
 const emailField = z.email("Enter a valid email address.");
 
 /** The password policy for a new password; matches Better Auth's `minPasswordLength`/`maxPasswordLength`. */
