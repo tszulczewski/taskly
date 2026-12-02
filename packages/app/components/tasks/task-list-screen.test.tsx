@@ -2278,3 +2278,141 @@ describe("TaskListScreen what has no estimate", () => {
     expect(titles()).toEqual(["Tile the wall"]);
   });
 });
+
+describe("purchases linked to tasks (spec E04, Phase 2)", () => {
+  const klej = { id: crypto.randomUUID(), title: "Klej" };
+  const withKlej = { ...seal, pendingPurchases: [klej], requiresPurchase: true };
+  const purchasesUrl = `${taskUrl(seal.id)}/purchases`;
+  const completionUrl = `${taskUrl(seal.id)}/completion`;
+  const item = {
+    id: klej.id,
+    title: "Klej",
+    bought: false,
+    boughtAt: null,
+    position: "a0",
+    link: { taskId: seal.id, title: seal.title },
+  };
+  const purchaseField = () =>
+    screen.getByRole("textbox", { name: "Purchase for “Seal the bath”" }) as HTMLInputElement;
+  const dialog = () => screen.getByRole("alertdialog");
+
+  async function addPurchase(title: string) {
+    openMenu("Seal the bath");
+    await choose("Add purchase");
+    type(purchaseField(), title);
+    await click(within(purchaseField().closest("form")!).getByRole("button", { name: "Add" }));
+  }
+
+  it("adds a purchase under a row; the row then shows “To buy”, and the shopping list is refreshed", async () => {
+    handlers.set(`POST ${purchasesUrl}`, () => {
+      serverTasks = [tile, withKlej];
+      return ok({ item, task: withKlej });
+    });
+    const { client } = await renderLoaded();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    await addPurchase("Klej");
+    expect(sent("POST", purchasesUrl)).toEqual({ title: "Klej" });
+    await waitFor(() => expect(screen.getByText("To buy")).toBeTruthy());
+    expect(purchaseField().value).toBe("");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.shopping() });
+  });
+
+  it("refuses a blank name without a request and keeps a refused name with the reason", async () => {
+    await renderLoaded();
+    await addPurchase(" ");
+    expect(screen.getByText("Enter a name.")).toBeTruthy();
+    expect(calls("POST", purchasesUrl)).toHaveLength(0);
+
+    handlers.set(`POST ${purchasesUrl}`, () => fail(409, "conflict", "Task is completed"));
+    type(purchaseField(), "Klej");
+    await click(within(purchaseField().closest("form")!).getByRole("button", { name: "Add" }));
+    expect(await screen.findByText("Task is completed")).toBeTruthy();
+    expect(purchaseField().value).toBe("Klej");
+
+    handlers.set(`POST ${purchasesUrl}`, () => fail(500, "internal", "boom"));
+    await click(within(purchaseField().closest("form")!).getByRole("button", { name: "Add" }));
+    expect(await screen.findByText("Could not add the purchase. Try again.")).toBeTruthy();
+  });
+
+  it("a purchase for a row deleted elsewhere says the task is gone", async () => {
+    handlers.set(`POST ${purchasesUrl}`, () => {
+      serverTasks = [tile];
+      return fail(404, "not_found", "Task not found");
+    });
+    await renderLoaded();
+    await addPurchase("Klej");
+    expect(
+      await screen.findByText("This task was deleted. The list has been refreshed."),
+    ).toBeTruthy();
+  });
+
+  it("completes a row with purchases only after the dialog, sending the ids it showed", async () => {
+    serverTasks = [tile, withKlej];
+    handlers.set(`PUT ${completionUrl}`, () => {
+      const done = { ...seal, completed: true };
+      serverTasks = [tile, done];
+      return ok(done);
+    });
+    await renderLoaded();
+    await click(screen.getByRole("checkbox", { name: "Complete “Seal the bath”" }));
+    expect(dialog().textContent).toContain("Unbought purchase: Klej.");
+    await click(within(dialog()).getByRole("button", { name: "Complete task" }));
+    expect(sent("PUT", completionUrl)).toEqual({
+      completed: true,
+      purchases: { action: "bought", ids: [klej.id] },
+    });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("keeps the dialog open with the reason when the purchases changed, and shows the new ones", async () => {
+    serverTasks = [tile, withKlej];
+    const fuga = { id: crypto.randomUUID(), title: "Fuga" };
+    handlers.set(`PUT ${completionUrl}`, () => {
+      serverTasks = [tile, { ...withKlej, pendingPurchases: [klej, fuga] }];
+      return fail(409, "conflict", "The purchases changed. Check and confirm again.");
+    });
+    await renderLoaded();
+    await click(screen.getByRole("checkbox", { name: "Complete “Seal the bath”" }));
+    await click(within(dialog()).getByRole("button", { name: "Complete task" }));
+    expect(await within(dialog()).findByRole("alert")).toHaveProperty(
+      "textContent",
+      "The purchases changed. Check and confirm again.",
+    );
+    await waitFor(() => expect(dialog().textContent).toContain("Klej, Fuga"));
+  });
+
+  it("closes the dialog for a row deleted elsewhere, and keeps it open after a failure", async () => {
+    serverTasks = [tile, withKlej];
+    handlers.set(`PUT ${completionUrl}`, () => fail(500, "internal", "boom"));
+    await renderLoaded();
+    await click(screen.getByRole("checkbox", { name: "Complete “Seal the bath”" }));
+    await click(within(dialog()).getByRole("button", { name: "Complete task" }));
+    expect(await within(dialog()).findByRole("alert")).toHaveProperty(
+      "textContent",
+      "Could not complete the task. Try again.",
+    );
+    handlers.set(`PUT ${completionUrl}`, () => {
+      serverTasks = [tile];
+      return fail(404, "not_found", "Task not found");
+    });
+    await click(within(dialog()).getByRole("button", { name: "Complete task" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
+  it("deletes a row with its purchases, and keeps the dialog open when they changed", async () => {
+    serverTasks = [tile, withKlej];
+    handlers.set(`DELETE ${taskUrl(seal.id)}`, () =>
+      fail(409, "conflict", "The purchases changed. Check and confirm again."),
+    );
+    await renderLoaded();
+    openMenu("Seal the bath");
+    await choose("Delete");
+    expect(dialog().textContent).toContain("It also deletes 1 unbought purchase: Klej.");
+    await click(within(dialog()).getByRole("button", { name: "Delete task" }));
+    expect(sent("DELETE", taskUrl(seal.id))).toEqual({ purchaseIds: [klej.id] });
+    expect(await within(dialog()).findByRole("alert")).toHaveProperty(
+      "textContent",
+      "The purchases changed. Check and confirm again.",
+    );
+  });
+});

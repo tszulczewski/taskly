@@ -8,7 +8,8 @@ import { ApiError } from "../../lib/api-client";
 import type { Locale } from "../../lib/locale";
 import { queryKeys } from "../../lib/query-keys";
 import { LocaleProvider } from "../locale-provider";
-import { itemSubmitError, ShoppingScreen } from "./shopping-screen";
+import { itemSubmitError } from "./shopping-items";
+import { ShoppingScreen } from "./shopping-screen";
 
 const LIST_URL = "/api/shopping";
 const ADD_URL = "/api/shopping/items";

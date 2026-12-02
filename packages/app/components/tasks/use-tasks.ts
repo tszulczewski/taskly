@@ -12,6 +12,7 @@ import {
   type TaskView,
   taskViewSchema,
   type UpdateTaskInput,
+  addPurchaseResponseSchema,
 } from "@taskly/core";
 import type { Marker } from "@taskly/ui";
 import {
@@ -249,13 +250,70 @@ export function useDeleteTask(listId: string) {
   return useMutation({
     mutationKey: queryKeys.tasks(listId),
     scope: listQueue(listId),
-    mutationFn: async (id: string) =>
-      apiCall(taskPath(id), { method: "DELETE", response: deleteTaskResponseSchema }),
-    onSuccess: (parent, id) =>
+    // The purchases the dialog named go with the task (spec E04); the server checks them.
+    mutationFn: async ({ id, purchaseIds }: { id: string; purchaseIds: string[] }) =>
+      apiCall(taskPath(id), {
+        method: "DELETE",
+        body: { purchaseIds },
+        response: deleteTaskResponseSchema,
+      }),
+    onSuccess: (parent, { id }) =>
       writeTasks(queryClient, listId, (tasks) =>
         parent === null ? tasks.filter((task) => task.id !== id) : putTask(tasks, parent, id),
       ),
-    onSettled: () => settle(queryClient, listId),
+    onSettled: () => settleWithPurchases(queryClient, listId),
+  });
+}
+
+/** `settle`, and the shopping list too: the change may have bought, removed or added items. */
+function settleWithPurchases(queryClient: QueryClient, listId: string): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.shopping() });
+  settle(queryClient, listId);
+}
+
+export interface CompleteWithPurchasesVariables {
+  id: string;
+  purchases: { action: "bought" | "removed"; ids: string[] };
+}
+
+/**
+ * Completes a row and settles its purchases (spec E04): not optimistic, the dialog waits. A 409
+ * (the purchases changed) is answered by the refetch on settle, which the dialog then shows.
+ */
+export function useCompleteWithPurchases(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: queryKeys.tasks(listId),
+    scope: listQueue(listId),
+    mutationFn: async ({ id, purchases }: CompleteWithPurchasesVariables) =>
+      apiCall(`${taskPath(id)}/completion`, {
+        method: "PUT",
+        body: { completed: true, purchases },
+        response: taskViewSchema,
+      }),
+    onSuccess: (task) => writeTasks(queryClient, listId, (tasks) => putTask(tasks, task, task.id)),
+    onSettled: () => settleWithPurchases(queryClient, listId),
+  });
+}
+
+/**
+ * "Add purchase" on a row (`POST …/purchases`, spec E04): the item goes on the user's own list,
+ * and the answer's task replaces its row, with the marker. Not optimistic: the form waits.
+ */
+export function useAddPurchase(listId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: queryKeys.tasks(listId),
+    scope: listQueue(listId),
+    mutationFn: async ({ id, title }: { id: string; title: string }) =>
+      apiCall(`${taskPath(id)}/purchases`, {
+        method: "POST",
+        body: { title },
+        response: addPurchaseResponseSchema,
+      }),
+    onSuccess: ({ task }) =>
+      writeTasks(queryClient, listId, (tasks) => putTask(tasks, task, task.id)),
+    onSettled: () => settleWithPurchases(queryClient, listId),
   });
 }
 

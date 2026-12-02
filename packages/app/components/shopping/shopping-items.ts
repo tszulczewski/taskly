@@ -1,5 +1,6 @@
 import type { ShoppingItemView, ShoppingListView } from "@taskly/core";
-import type { ShoppingRowItem } from "@taskly/ui";
+import type { ShoppingRowItem, SubmitResult } from "@taskly/ui";
+import { ApiError } from "../../lib/api-client";
 
 /** Ids of items the server has not confirmed yet; never sent to it. */
 export const PENDING_PREFIX = "pending-shopping-";
@@ -60,4 +61,17 @@ export function toRows(
     pending: isPending(item.id) || deleting.has(item.id),
     ...(rowError?.id === item.id && { error: rowError.text }),
   }));
+}
+
+type Refusal = Extract<SubmitResult<"title">, { ok: false }>;
+
+/** A refused add or rename: a 409 above the field, a 400 under it, anything else `fallback`. */
+export function itemSubmitError(error: unknown, fallback: string): Refusal {
+  if (error instanceof ApiError && error.status === 409) {
+    return { ok: false, formError: error.message };
+  }
+  const title = error instanceof ApiError ? error.fieldErrors?.title?.[0] : undefined;
+  return title === undefined
+    ? { ok: false, formError: fallback }
+    : { ok: false, fieldErrors: { title } };
 }

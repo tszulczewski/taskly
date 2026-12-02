@@ -82,6 +82,8 @@ describe("toTaskItem", () => {
       unestimatedSubtasks: 0,
       subtasks: [],
       pending: false,
+      requiresPurchase: false,
+      purchases: [],
     });
     const item = toTaskItem(task);
     expect(toCreateInput(form({ amount: item.amount, upTo: item.upTo }))).toMatchObject({
@@ -129,8 +131,23 @@ describe("toTaskItem", () => {
         amount: "",
         upTo: "",
         pending: false,
+        requiresPurchase: false,
+        purchases: [],
       },
     ]);
+  });
+
+  it("maps the marker and the purchases to settle: a task's own and its subtasks' (spec E04)", () => {
+    const purchase = (title: string) => ({ id: crypto.randomUUID(), title });
+    const [klej, fuga] = [purchase("Klej"), purchase("Fuga")];
+    const sub = { ...view("Grout"), pendingPurchases: [fuga], requiresPurchase: true };
+    const item = toTaskItem({
+      ...view("Tiles", { subtasks: [sub] }),
+      pendingPurchases: [klej],
+      requiresPurchase: true,
+    });
+    expect(item).toMatchObject({ requiresPurchase: true, purchases: [klej, fuga] });
+    expect(item.subtasks![0]).toMatchObject({ requiresPurchase: true, purchases: [fuga] });
   });
 
   it("maps each row's own markers, for a task and for its subtasks (#18 AC4)", () => {

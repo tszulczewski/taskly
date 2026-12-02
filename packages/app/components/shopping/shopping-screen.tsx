@@ -3,12 +3,11 @@
 import { shoppingItemInput } from "@taskly/core";
 import { ShoppingList, type ShoppingRowItem, type SubmitResult } from "@taskly/ui";
 import { useLayoutEffect, useState } from "react";
-import { ApiError } from "../../lib/api-client";
 import { firstFieldErrors } from "../../lib/form-errors";
 import { translateMessage, translateResult } from "../../lib/text";
 import { useAppText } from "../locale-provider";
 import { isNotFound } from "../tasks/task-items";
-import { type RowText, toRows } from "./shopping-items";
+import { itemSubmitError, type RowText, toRows } from "./shopping-items";
 import {
   useAddShoppingItem,
   useDeleteShoppingItem,
@@ -17,18 +16,6 @@ import {
   useShoppingList,
   useTickShoppingItem,
 } from "./use-shopping";
-
-type Refusal = Extract<SubmitResult<"title">, { ok: false }>;
-
-/** A refused add or rename: a 409 above the field, a 400 under it, anything else `fallback`. */
-export function itemSubmitError(error: unknown, fallback: string): Refusal {
-  if (error instanceof ApiError && error.status === 409)
-    return { ok: false, formError: error.message };
-  const title = error instanceof ApiError ? error.fieldErrors?.title?.[0] : undefined;
-  return title === undefined
-    ? { ok: false, formError: fallback }
-    : { ok: false, fieldErrors: { title } };
-}
 
 /**
  * The `/shopping` screen (spec E04, #114), under the page heading: quick add, the items to buy and

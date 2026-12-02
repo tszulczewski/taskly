@@ -573,7 +573,9 @@ describe("useDeleteTask", () => {
     const { client, result, cached } = await setupLoaded();
     const invalidate = vi.spyOn(client, "invalidateQueries");
 
-    const outcome = start(() => result.current.remove.mutateAsync(tile.id));
+    const outcome = start(() =>
+      result.current.remove.mutateAsync({ id: tile.id, purchaseIds: [] }),
+    );
     await waitFor(() => expect(calls("DELETE", taskUrl(tile.id))).toHaveLength(1));
     expect(cached()).toEqual([tile, paint]);
 
@@ -603,7 +605,9 @@ describe("useDeleteTask", () => {
     const { result, cached } = setup();
     await waitFor(() => expect(cached()).toHaveLength(2));
 
-    expect(await start(() => result.current.remove.mutateAsync(subtask.id))).toEqual(paint);
+    expect(
+      await start(() => result.current.remove.mutateAsync({ id: subtask.id, purchaseIds: [] })),
+    ).toEqual(paint);
     expect(cached()).toEqual([tile, paint]);
   });
 
@@ -613,7 +617,9 @@ describe("useDeleteTask", () => {
       return fail(404, "not_found", "Task not found");
     });
     const { result, cached } = await setupLoaded();
-    const error = await start(() => result.current.remove.mutateAsync(tile.id));
+    const error = await start(() =>
+      result.current.remove.mutateAsync({ id: tile.id, purchaseIds: [] }),
+    );
     expect(error).toMatchObject({ status: 404, code: "not_found" });
     await waitFor(() => expect(cached()).toEqual([paint]));
   });
@@ -621,14 +627,18 @@ describe("useDeleteTask", () => {
   it("keeps a malformed response out of the cache", async () => {
     handlers.set(`DELETE ${taskUrl(tile.id)}`, () => ok({ id: tile.id }));
     const { result, cached } = await setupLoaded();
-    const error = await start(() => result.current.remove.mutateAsync(tile.id));
+    const error = await start(() =>
+      result.current.remove.mutateAsync({ id: tile.id, purchaseIds: [] }),
+    );
     expect(error).toMatchObject({ code: "bad_response" });
     expect(cached()).toEqual([tile, paint]);
   });
 
   it("never sends a request for a pending row", async () => {
     const { result } = await setupLoaded();
-    const error = await start(() => result.current.remove.mutateAsync("pending-7"));
+    const error = await start(() =>
+      result.current.remove.mutateAsync({ id: "pending-7", purchaseIds: [] }),
+    );
     expect(error).toEqual(new Error("The task is not saved yet"));
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "DELETE")).toHaveLength(0);
   });
@@ -1508,7 +1518,7 @@ describe("useFutureExpenses", () => {
 
     await start(() => result.current.update.mutateAsync({ id: tile.id, input: { title: "x" } }));
     await waitFor(() => expect(expensesCalls()).toBe(4));
-    await start(() => result.current.remove.mutateAsync(paint.id));
+    await start(() => result.current.remove.mutateAsync({ id: paint.id, purchaseIds: [] }));
     await waitFor(() => expect(expensesCalls()).toBe(5));
     await start(() =>
       result.current.complete.mutateAsync({ id: tile.id, completed: true, title: "x" }),

@@ -56,10 +56,13 @@ async function writeList(
 
 /**
  * Refetches once the last shopping change settled: a refetch while others are pending would wipe
- * their optimistic rows (the settling one still counts, lesson 2026-10-29).
+ * their optimistic rows (the settling one still counts, lesson 2026-10-29). The task lists are
+ * only marked stale while another page shows them.
  */
 function settle(queryClient: QueryClient) {
   if (queryClient.isMutating({ mutationKey: queryKeys.shopping() }) > 1) return;
+  // A linked item bought, renamed or deleted changes its task's marker and dialogs (spec E04).
+  void queryClient.invalidateQueries({ queryKey: queryKeys.lists() });
   return queryClient.invalidateQueries({ queryKey: queryKeys.shopping() });
 }
 

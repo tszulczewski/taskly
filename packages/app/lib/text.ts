@@ -4,6 +4,7 @@ import {
   estimateMessages,
   LIST_CHANGED_MESSAGE,
   placeMessages,
+  PURCHASES_CHANGED_MESSAGE,
   TASK_COMPLETED_MESSAGE,
 } from "@taskly/core";
 import { type FieldErrors, type SubmitResult, uiText, type UiText } from "@taskly/ui";
@@ -25,6 +26,8 @@ export interface TaskScreenText {
   addToCompleted: (title: string, taskTitle: string) => string;
   /** An add refused with 404 Place: a chosen place was deleted meanwhile (spec E02, #83). */
   placeGone: string;
+  /** "Add purchase" under a row that failed (spec E04). */
+  addPurchaseFailed: string;
 }
 
 /** The auth forms' messages. Raw Better Auth messages are never shown. */
@@ -89,6 +92,7 @@ const en: AppText = {
     moveFailed: (title) => `Could not move “${title}”. It is back where it was.`,
     addToCompleted: (title, taskTitle) => `Could not add “${title}”. “${taskTitle}” is completed.`,
     placeGone: "A place you chose no longer exists. Check the places, then add again.",
+    addPurchaseFailed: "Could not add the purchase. Try again.",
   },
   placeScreen: {
     createFailed: "Could not create the place. Try again.",
@@ -137,6 +141,7 @@ const pl: AppText = {
     addToCompleted: (title, taskTitle) =>
       `Nie udało się dodać „${title}”. „${taskTitle}” jest ukończone.`,
     placeGone: "Wybrane miejsce już nie istnieje. Sprawdź miejsca i dodaj jeszcze raz.",
+    addPurchaseFailed: "Nie udało się dodać zakupu. Spróbuj ponownie.",
   },
   placeScreen: {
     createFailed: "Nie udało się utworzyć miejsca. Spróbuj ponownie.",
@@ -177,6 +182,8 @@ const polishMessages = new Map<string, string>([
   ["Change at least one field.", "Zmień przynajmniej jedno pole."],
   [TASK_COMPLETED_MESSAGE, "To zadanie jest już ukończone."],
   [LIST_CHANGED_MESSAGE, "Lista się zmieniła. Spróbuj ponownie."],
+  [PURCHASES_CHANGED_MESSAGE, "Zakupy się zmieniły. Sprawdź i potwierdź ponownie."],
+  ["Each purchase once.", "Każdy zakup tylko raz."],
   ["Please try again", "Spróbuj ponownie."],
   ["Invalid estimate", "Ten szacunek jest nieprawidłowy."],
   ["Subtasks cannot have subtasks", "Podzadanie nie może mieć podzadań."],
