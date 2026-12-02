@@ -33,11 +33,20 @@ afterEach(() => {
 
 const shell = () => (
   <QueryClientProvider client={client}>
-    <AppShell>
+    <AppShell current="tasks">
       <h1>Your tasks</h1>
     </AppShell>
   </QueryClientProvider>
 );
+
+describe("page links (spec E04)", () => {
+  it("links both pages through the router and marks the current one", () => {
+    render(shell());
+    const tasks = screen.getByRole("link", { name: "Tasks" });
+    expect(tasks.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Shopping" }).getAttribute("href")).toBe("/shopping");
+  });
+});
 
 const choose = async (item: string) => {
   fireEvent.keyDown(screen.getByRole("button", { name: "Sign out" }), { key: "Enter" });

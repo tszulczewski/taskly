@@ -59,6 +59,8 @@ export interface AppText {
   taskScreen: TaskScreenText;
   /** The place forms' own failures; the picker's other texts come from the design system. */
   placeScreen: { createFailed: string; saveFailed: string };
+  /** The shopping screen's own failures (spec E04, Edge cases); the rest come from the design system. */
+  shoppingScreen: { addFailed: string; saveFailed: string; deleteFailed: string };
   auth: AuthText;
 }
 
@@ -91,6 +93,11 @@ const en: AppText = {
   placeScreen: {
     createFailed: "Could not create the place. Try again.",
     saveFailed: "Could not save the place. Try again.",
+  },
+  shoppingScreen: {
+    addFailed: "Could not add the item. Try again.",
+    saveFailed: "Could not save.",
+    deleteFailed: "Could not delete. Try again.",
   },
   auth: {
     invalidCredentials: "Email or password is incorrect.",
@@ -134,6 +141,11 @@ const pl: AppText = {
   placeScreen: {
     createFailed: "Nie udało się utworzyć miejsca. Spróbuj ponownie.",
     saveFailed: "Nie udało się zapisać miejsca. Spróbuj ponownie.",
+  },
+  shoppingScreen: {
+    addFailed: "Nie udało się dodać. Spróbuj ponownie.",
+    saveFailed: "Nie udało się zapisać.",
+    deleteFailed: "Nie udało się usunąć. Spróbuj ponownie.",
   },
   auth: {
     invalidCredentials: "E-mail lub hasło jest nieprawidłowe.",

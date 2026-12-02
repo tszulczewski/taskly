@@ -12,7 +12,10 @@ export const queryKeys = {
     ["lists", listId, "tasks", "change", kind] as const,
   /** The session user's places (spec E02, #19), not a list's: the same in every list. */
   places: () => ["places"] as const,
-  shopping: (listId: string) => ["lists", listId, "shopping"] as const,
+  /** The session user's own shopping list (spec E04): one per user, so no list id on the client. */
+  shopping: () => ["shopping"] as const,
+  /** Mutation key of shopping deletes, which the screen shows as pending rows. */
+  shoppingDelete: () => ["shopping", "delete"] as const,
   /** Not under `tasks`: it holds no optimistic state, so no task mutation's rule skips it. */
   futureExpenses: (listId: string) => ["lists", listId, "future-expenses"] as const,
 };
