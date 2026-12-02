@@ -1747,7 +1747,7 @@ describe("purchases on task rows (spec E04, Phase 2)", () => {
     rerender(<TaskList status="ready" tasks={withPurchases([klej])} {...props} />);
     openMenu("Seal the bath");
     await choose("Delete");
-    rerender(<TaskList status="ready" tasks={[paint]} {...props} />);
+    rerender(<TaskList status="ready" tasks={[{ ...paint, subtasks: [] }]} {...props} />);
     expect(screen.getByRole("alertdialog", { name: "Delete “Seal the bath”?" })).toBeTruthy();
   });
 });
