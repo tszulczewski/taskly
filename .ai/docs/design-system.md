@@ -44,7 +44,7 @@ Import everything from `@taskly/ui`. One line each; the Storybook page of each c
 | Tooltip | `Tooltip` | Every icon-only button: handle, “…”, plus. | A button with text; why something is disabled; anything the user needs to act. |
 | Empty state | `EmptyState` | No tasks yet; nothing to show in a region. | Loading (Skeleton); a failed load (ErrorState); one missing value (muted text). |
 | Error state | `ErrorState` | The task list failed to load. | A field error; a failed save (inline Alert); the future expenses line (inline). |
-| App shell | `AppShell, AppHeader` | Every signed-in page. | Sign-in and sign-up (AuthCard); side bars or panels. |
+| App shell | `AppShell, AppHeader` | Every signed-in page; with `current`, the top bar links Tasks and Shopping (spec E04). | Sign-in and sign-up (AuthCard); side bars or panels. |
 | Theme toggle | `ThemeToggle` | Once, in the top bar. | Following the operating system; any other on/off setting. |
 | Auth card | `AuthCard` | `/sign-in` and `/sign-up`. | Signed-in pages (AppShell); a panel inside a page (Surface). |
 | Sign-in form | `SignInForm` | The `/sign-in` page, inside AuthCard. | Creating the account; Google sign-in (after the MVP). |
@@ -66,6 +66,9 @@ Import everything from `@taskly/ui`. One line each; the Storybook page of each c
 | Place color picker | `PlaceColorPicker` | Editing a place's colour; any of the ten, also one in use (D26). | Creating a place (the app picks the colour); any colour outside the ten. |
 | Future expenses | `FutureExpenses` | Once, under the list's name, above quick add. | Tiles with several numbers; spent or budget (version 2); one task's estimate. |
 | Unestimated tasks | `UnestimatedTasks` | Under the future expenses total; FutureExpenses renders it. | Changing an existing estimate (Edit); a task with subtasks itself; a separate summary page. |
+| Shopping list | `ShoppingList` | The `/shopping` page: the add field, the items to buy, "Bought (n)" (spec E04). | Tasks (TaskList); categories, quantities or per-shop lists (non-goals). |
+| Shopping item row | `ShoppingItemRow` | An item of a list that is not tasks: checkbox with its name as the label, "…" with Edit and Delete; ShoppingList renders it. | A task or subtask (TaskRow). |
+| Item quick add | `ItemQuickAdd` | Adding by name alone: the shopping list; "Add purchase" under a task row. | A task with amounts (QuickAdd); changing an item (its row's Edit). |
 
 Not built on purpose (ask the product owner first): Avatar, Tabs, Toast, StatusBadge, Select, Switch, a general-purpose Dialog, a list with filters, bottom navigation on phones (decisions P4, E1).
 
@@ -141,7 +144,7 @@ Other utilities from `packages/ui/src/styles/base.css`: `focus-ring`, `focus-rin
 - First load → static `Skeleton`; a running button → `Button loading` with "Saving…".
 - Many items → rows on one `Surface` divided by a line; a total → one line (`FutureExpenses`), never tiles; never a board, cards per item or a many-column table.
 - Several choices → `Checkbox` per option; one of 2–5 → `RadioGroup`; completing a task → `TaskCheckbox`; an item of another list done → `Checkbox` + visible `Label`, done text in a `span` (N5, N6); a marker → `MenuCheckboxItem`.
-- A list that is not tasks → the recipe in Patterns › List; adding by name alone → the recipe in Patterns › Quick capture (N1, N3). Never `TaskList`, `TaskRow` or `QuickAdd` with parts that do not apply. It jumps instead of sliding (N9); everything done needs no message (N10); a done item keeps Edit and Delete (O5). Changing an item that has only a name → the recipe in Patterns › Inline edit (O1); deleting it → the recipe in Patterns › Delete confirmation (O2); after deleting the last item focus goes to the empty state (O4). A new item goes after the open ones and is highlighted once confirmed; after a tick focus stays on the moved row's checkbox; a pending row disables its checkbox and the items of its "…" (Patterns › List). A long name grows downwards and the checkbox stays at the top of the row (U1).
+- A list that is not tasks → the recipe in Patterns › List; adding by name alone → the recipe in Patterns › Quick capture (N1, N3). Never `TaskList`, `TaskRow` or `QuickAdd` with parts that do not apply; `ShoppingItemRow` and `ItemQuickAdd` are those recipes built (E04). It jumps instead of sliding (N9); everything done needs no message (N10); a done item keeps Edit and Delete (O5). Changing an item that has only a name → the recipe in Patterns › Inline edit (O1); deleting it → the recipe in Patterns › Delete confirmation (O2); after deleting the last item focus goes to the empty state (O4). A new item goes after the open ones and is highlighted once confirmed; after a tick focus stays on the moved row's checkbox; a pending row disables its checkbox and the items of its "…" (Patterns › List). A long name grows downwards and the checkbox stays at the top of the row (U1).
 - An icon-only button → `Tooltip` around it; around a menu button the `aria-label` goes on `MenuTrigger` too (N4).
 - Loading rows → skeleton rows as high as real rows, one bar per line, starting where the text starts (N8, O3); a row with only a name gets one body-size bar, `w-2/3`, three rows (U2).
 - A page → one `h1` (`text-heading font-strong`, the list's name) inside `AppShell`; the heading, the line under it, the add form and the list are `gap-between-groups` apart (Spacing and layout, App shell).

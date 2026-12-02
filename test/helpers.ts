@@ -488,6 +488,9 @@ export function createBrowser(session: string) {
       );
     },
     clearCookies: () => run("cookies", "clear"),
+    /** Sets the page's viewport, e.g. a phone's 390 × 844. */
+    setViewport: (width: number, height: number) =>
+      run("set", "viewport", String(width), String(height)),
     /** Sends this `Accept-Language` with every request from now on, as a browser set to it would. */
     setLanguage: (acceptLanguage: string) =>
       run("set", "headers", JSON.stringify({ "Accept-Language": acceptLanguage })),
