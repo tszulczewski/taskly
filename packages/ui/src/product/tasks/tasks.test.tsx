@@ -1714,6 +1714,36 @@ describe("purchases on task rows (spec E04, Phase 2)", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
+  it("starts a fresh completion with Mark as bought after a refetch closes the previous dialog", async () => {
+    const props = {
+      onToggleComplete: vi.fn(),
+      onCompleteWithPurchases: vi.fn(async () => true as const),
+      onRetry: vi.fn(),
+      onEdit: ok,
+      onDelete: vi.fn(async () => true),
+      validate: noErrors,
+    };
+    const nextTask = { ...paint, subtasks: [], purchases: [{ id: "fuga", title: "Fuga" }] };
+    const { rerender } = render(
+      <TaskList status="ready" tasks={[{ ...sealBath, purchases: [klej] }, nextTask]} {...props} />,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Complete “Seal the bath”" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Remove from the list" }));
+    expect(
+      screen.getByRole("radio", { name: "Remove from the list" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    rerender(<TaskList status="ready" tasks={[sealBath, nextTask]} {...props} />);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Complete “Paint the ceiling”" }));
+    await submitForm("Complete task");
+    expect(props.onCompleteWithPurchases).toHaveBeenCalledWith(nextTask.id, {
+      action: "bought",
+      ids: ["fuga"],
+    });
+  });
+
   it("the dialogs follow a refetch: new purchases shown, and closed when nothing is left", async () => {
     const props = {
       onToggleComplete: vi.fn(),

@@ -272,6 +272,7 @@ export function TaskList({
         text={text}
       />
       <CompleteTaskDialog
+        key={asking ? completingNow.id : undefined}
         task={asking ? completingNow : null}
         openSubtasks={asking ? openSubtasksOf(completingNow) : 0}
         onConfirm={(task) => {
