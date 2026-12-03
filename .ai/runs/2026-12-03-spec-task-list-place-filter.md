@@ -40,3 +40,10 @@ The owner asked for this run: use `om-auto-write-spec` on issue #122, a place fi
 ## Lessons recorded (links into .ai/lessons.md)
 
 None. The agent-browser socket issue is environment-specific (sandbox), not a project convention.
+
+## Revision 2 (2026-12-03, owner answers)
+
+- The owner placed the filter **above quick add**, with a **title search under the place chips**. They answered Q1–Q5 (all defaults accepted) and the new search questions: titles of tasks and subtasks, AND with places, live, ignores case and Polish letters, and only the search when there are no places. The spec now carries an "Owner decisions" table instead of autonomous defaults.
+- Found while drawing the mockup: with AND, a subtask without its own place ("Wymienić rury" under a Łazienka task) would never match "Łazienka" + "rury". Added Q13: for the place condition a subtask counts with its parent's places. This is an author default, to be confirmed by the owner.
+- `foldSearchText` must map `ł`/`Ł` explicitly, because NFD does not decompose them.
+- Mockups re-rendered (filter block above quick add, search field). `prettier --check` passes.

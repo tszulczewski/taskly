@@ -136,10 +136,36 @@
         font-weight: 600;
         min-height: 44px;
       }
+      .sl {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin: 12px 0 4px;
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        border: 1px solid var(--ctl);
+        border-radius: 8px;
+        background: var(--list);
+        padding: 0 10px;
+        color: var(--mut);
+      }
+      .search span {
+        flex: 1;
+        color: var(--txt);
+      }
+      .search .x {
+        flex: none;
+        font-size: 18px;
+        color: var(--mut);
+      }
       .status {
         color: var(--mut);
         font-size: 13px;
-        margin-top: -16px;
+        margin-top: 8px;
       }
       .list {
         background: var(--list);
@@ -207,7 +233,6 @@
     <main>
       <h1>Remont mieszkania</h1>
       <div class="fx">Przyszłe wydatki: <b>18 400–24 900 zł</b></div>
-      <div class="qa">Dodaj zadanie…</div>
       <div>
         <div class="chips" role="group" aria-label="Filtruj według miejsc">
           <button class="chip on" style="--c: var(--p1)" aria-pressed="true">
@@ -221,8 +246,24 @@
           <button class="chip" style="--c: var(--p5)" aria-pressed="false"><i></i>Sypialnia</button>
           <button class="clear">Wyczyść filtr</button>
         </div>
+        <label class="sl">Szukaj w tytułach</label>
+        <div class="search">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="11" cy="11" r="6" />
+            <path d="m20 20-4-4" /></svg
+          ><span style="color: var(--mut)">np. płytki</span>
+        </div>
+        <div class="status" role="status">Pokazane: 2 z 9 zadań. Suma obejmuje całą listę.</div>
       </div>
-      <div class="status" role="status">Pokazane: 2 z 9 zadań. Suma obejmuje całą listę.</div>
+      <div class="qa">Dodaj zadanie…</div>
+
       <div class="list">
         <div class="row">
           <span class="cb"></span>
