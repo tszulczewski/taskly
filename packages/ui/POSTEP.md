@@ -983,4 +983,5 @@ Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania 
 ### Wdrożenie
 
 - Kod: `task-filter.tsx`, `TaskFilterText` w `places/text.ts` i w `uiText`, `placeBorderClass` w `places/types.ts`, tokeny `--border-color-place-N` i `--border-width-pressed`, testy jednostkowe (w tym kontrast).
+- `MenuContent` ma `max-h-overlay` i przewija się w środku (rozszerzenie D3 na wysokość): blok filtra przesunął listę niżej i długie menu wiersza otwarte w połowie krótkiego okna wychodziło poza ekran (test przeglądarkowy podzadań).
 - Storybook: historie i strona MDX Task filter; tabele Components i What is missing; Place tag i Place picker wskazują `TaskFilter`.

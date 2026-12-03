@@ -33,6 +33,8 @@ Phases and steps follow the spec's Implementation Plan one-to-one (steps 1–10)
 
 ## Progress
 
+PR: #124
+
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles.
 
 ### Phase 1: TaskFilter component and text folding
@@ -44,19 +46,38 @@ Phases and steps follow the spec's Implementation Plan one-to-one (steps 1–10)
 
 ### Phase 2: Filtering on the task list
 
-- [ ] 2.1 Characterize reordering controls on the task list screen
-- [ ] 2.2 Add filterTasks with unit tests
-- [ ] 2.3 Wire the filter into the task list screen
-- [ ] 2.4 Add the task filter browser integration test
-- [ ] 2.5 Update design docs
-- [ ] 2.6 Archive the spec Delta into capability specs
+- [x] 2.1 Characterize reordering controls on the task list screen — 486db4b
+- [x] 2.2 Add filterTasks with unit tests — ac41349
+- [x] 2.3 Wire the filter into the task list screen — 8b1c5b7
+- [x] 2.4 Add the task filter browser integration test — ece419f
+- [x] 2.5 Update design docs — 60886c9, 3f8fbdf
+- [x] 2.6 Archive the spec Delta into capability specs — e011621
 
 ## Steps taken
 
+- Worktree `/var/www/taskly-worktrees/task-list-place-filter` off `origin/main` (d3d2ee9), `npm ci`; draft PR #124 opened after the plan commit.
+- Phase 1: `foldSearchText` (NFD, marks dropped, ł/Ł → l, lower-case, trimmed). All ten place colours already reach ≥3.5:1 on `bg-list` in both themes (dark 3.55–6.46, light 3.62–4.88), so `border-place-N` maps straight to `color-place-N`; no `-deep` switch was needed. The pressed chip's 2px border needed a token (`--border-width-pressed`; `border-2` is not in the theme and `check:tokens` refuses it) and a `border-pressed` utility whose negative margin keeps neighbours from shifting. New POSTEP decision id **X2** (X1 was the last).
+- Phase 2: characterization test committed alone (486db4b), then rewritten into the filter scenario in 8b1c5b7. Keep rule: the screen holds `keep` (rows shown under the current filter) and `seen` (rows as last rendered); rows that appear since the last render (a quick add's pending row and its saved id, a new subtask) join `keep`, so they stay listed. State is adjusted during render (guarded, settles in one extra pass); a filter change empties `keep`. A selected place that leaves the places query drops out of the effective selection.
+- Spec moved to `implemented/` with the Delta archived to `capabilities/task-filtering.md` and `capabilities/task-ordering.md` (new files).
+
 ## Files changed
+
+- core: `place-rules.ts` (+test). ui: `task-filter.tsx` (+test), `places/text.ts`, `places/types.ts`, `place-borders.test.ts`, `locale.ts` (+test), `index.ts`, `styles/{tokens,theme,base}.css`, Storybook `TaskFilter.{stories.tsx,mdx}`, catalog, StartHere, WhatIsMissing, PlaceTag/PlacePicker MDX, `POSTEP.md`. app: `task-items.ts` (+test), `task-list-screen.tsx` (+test). test: `task-filter-browser.integration.test.ts`. docs: `.ai/docs/design-system.md`, `.ai/design/reference.md`, capability specs, spec move.
 
 ## Verification (commands run and results)
 
+- `format:check`, `lint`, `check:agents`, `test:env-scripts`, `typecheck`: pass.
+- `npm test`: 108 files, 1585 tests, 100% statements/branches/functions/lines (first run failed: the contrast test read `theme.css` as text and Prettier had wrapped a declaration with a trailing comment; comment moved to its own line).
+- `npm run build`: pass. `npm run audit` (`--audit-level=high`): pass; 4 moderate advisories pre-exist, no dependency changed.
+- `packages/ui`: `check:tokens` pass; `test:storybook` 124 files / 1014 tests in both themes, axe included (first run failed the Components catalog check: a new page must be listed in `blocks/catalog.ts`; fixed in 3f8fbdf); `build-storybook` pass.
+- `test:integration`: no Docker on this machine, so it ran against a throwaway `embedded-postgres` 16 in the scratchpad via `TEST_DATABASE_URL`, with a short `TMPDIR`. New suite 3/3 (first run caught a DB check made before the optimistic untick reached the server; now polled). Full suite: see below.
+
 ## Problems / open questions
 
+- Rows hidden by the filter unmount, so an expanded task that is filtered out and shown again comes back collapsed (expansion lives in `TaskRow`). Not covered by the spec; noted for the owner.
+- Messages on hidden rows are not visible (accepted by the spec for version 1).
+
 ## Lessons recorded (links into .ai/lessons.md)
+
+- 2026-12-03 — Storybook catalog entry for a new component page; CSS-as-text tests vs Prettier wrapping.
+- 2026-12-03 — Integration tests without Docker on a throwaway `embedded-postgres`.

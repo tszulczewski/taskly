@@ -85,6 +85,12 @@
   max-width: min(var(--layout-text-measure), var(--radix-popper-available-width));
 }
 
+/* Nor taller than the space Radix measures above or below the trigger: a long row menu opened
+   mid-screen on a short window scrolls inside instead of leaving the screen (D3, spec 2026-12-03). */
+@utility max-h-overlay {
+  max-height: var(--radix-popper-available-height);
+}
+
 /* A popover never taller than the space Radix measures on its side (gutter already left free,
    D3); longer content scrolls inside it, so every control stays reachable, e.g. 20 places (D26,
    WCAG 1.4.10). */
