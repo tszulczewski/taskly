@@ -967,3 +967,20 @@ Product owner po codziennym używaniu wersji 1 przeoczał „Add places” w lin
 
 - Kod: `text-action.tsx` (`variant`), `TaskRow` („Add places” jako `variant="chip"` z „+”), testy jednostkowe i test przeglądarkowy miejsc.
 - Storybook: historie Text action (wariant chip w Variants, States, Do and don't) i Task row, strony MDX Text action and link oraz Task row.
+
+## Etap 13: filtr listy zadań (2026-12-03)
+
+Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania po pokojach, a potem wyszukiwania po tytułach. Spec `.ai/specs/2026-12-03-task-list-place-filter.md` (zatwierdzony przez product ownera 2026-12-03).
+
+### Decyzja X2 (przyjęta przez product ownera 2026-12-03, w specu filtra)
+
+- P4 („lista z filtrami” nie powstaje) zostaje zastąpione tylko dla listy zadań: nowy komponent `TaskFilter` nad szybkim dodawaniem. Inne listy dalej bez filtrów.
+- Chip miejsca w filtrze to przycisk przełączany z ramką 1px w kolorze miejsca (`border-place-1…10`), kropką `size-dot` i nazwą w neutralnym kolorze tekstu. Bez wypełnienia barwą (A02 „pastelowe pigułki”). To rozszerzenie Q3 tylko dla filtra: etykiety miejsc w wierszach zostają kropką z nazwą.
+- Stan wciśnięty: ramka 2px (`border-width-pressed`, utility `border-pressed` z ujemnym marginesem, żeby sąsiedzi się nie przesuwali), ikona `Check` przed kropką i `font-strong`; stan nie opiera się na samym kolorze (WCAG 1.4.1).
+- Każdy kolor miejsca ma co najmniej 3:1 na `bg-list` w obu motywach (WCAG 1.4.11); sprawdza to test jednostkowy na wartościach tokenów. Żaden kolor nie potrzebował wartości `-deep`.
+- Pole wyszukiwania z widoczną etykietą, ikoną lupy i przyciskiem ✕ (z `Tooltip`, N4); „Wyczyść filtr” jako `TextAction`; linia stanu jako uprzejmy region na żywo.
+
+### Wdrożenie
+
+- Kod: `task-filter.tsx`, `TaskFilterText` w `places/text.ts` i w `uiText`, `placeBorderClass` w `places/types.ts`, tokeny `--border-color-place-N` i `--border-width-pressed`, testy jednostkowe (w tym kontrast).
+- Storybook: historie i strona MDX Task filter; tabele Components i What is missing; Place tag i Place picker wskazują `TaskFilter`.

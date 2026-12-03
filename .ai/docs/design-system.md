@@ -61,8 +61,9 @@ Import everything from `@taskly/ui`. One line each; the Storybook page of each c
 | Task checkbox | `TaskCheckbox` | Every row once the list has completion. | A choice in a form (Checkbox); markers; completing many tasks at once. |
 | Subtask progress | `SubtaskProgress` | The meta line of a task with subtasks, with completion. | A list without completion (“3 subtasks”); a bar or a percentage. |
 | Complete task dialog | `CompleteTaskDialog` | Checking a task with at least one open subtask, or a task or subtask with unbought purchases (one question, "Mark as bought" / "Remove from the list", spec E04); TaskList opens it. | Nothing to ask (no open subtask, no purchase), reopening: act at once. |
-| Place tag | `PlaceTag` | The meta line of a row; next to a place in the picker. | Choosing places (PlacePicker); markers; filtering (not in version 1). |
+| Place tag | `PlaceTag` | The meta line of a row; next to a place in the picker. | Choosing places (PlacePicker); markers; filtering (TaskFilter). |
 | Place picker | `PlacePicker` | The popover that “Places…” in a row's menu or “Add places” in its meta line opens. | Showing places (PlaceTag); markers; a separate page to manage places. |
+| Task filter | `TaskFilter` | Once, on the task list, between future expenses and quick add: place chips and a title search (decision X2). | Showing a row's places (PlaceTag); filtering any other list; filtering the total. |
 | Place color picker | `PlaceColorPicker` | Editing a place's colour; any of the ten, also one in use (D26). | Creating a place (the app picks the colour); any colour outside the ten. |
 | Future expenses | `FutureExpenses` | Once, under the list's name, above quick add. | Tiles with several numbers; spent or budget (version 2); one task's estimate. |
 | Unestimated tasks | `UnestimatedTasks` | Under the future expenses total; FutureExpenses renders it. | Changing an existing estimate (Edit); a task with subtasks itself; a separate summary page. |
@@ -70,7 +71,7 @@ Import everything from `@taskly/ui`. One line each; the Storybook page of each c
 | Shopping item row | `ShoppingItemRow` | An item of a list that is not tasks: checkbox with its name as the label, "…" with Edit and Delete; ShoppingList renders it. | A task or subtask (TaskRow). |
 | Item quick add | `ItemQuickAdd` | Adding by name alone: the shopping list; "Add purchase" under a task row. | A task with amounts (QuickAdd); changing an item (its row's Edit). |
 
-Not built on purpose (ask the product owner first): Avatar, Tabs, Toast, StatusBadge, Select, Switch, a general-purpose Dialog, a list with filters, bottom navigation on phones (decisions P4, E1).
+Not built on purpose (ask the product owner first): Avatar, Tabs, Toast, StatusBadge, Select, Switch, a general-purpose Dialog, a list with filters other than the task list's `TaskFilter` (decision X2), bottom navigation on phones (decisions P4, E1).
 
 Growing the system: a need on one screen → build it from primitives there; the same need in at least two places → propose a component; a different look for a different meaning → a variant named by meaning (`danger`), not look (`red`) (task stage 4, decision L1).
 
