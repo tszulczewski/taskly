@@ -29,7 +29,11 @@ export function MenuContent({
         {...props}
         align={align}
         data-slot="menu-content"
-        className={cn(overlaySurfaceClass, "flex max-h-overlay max-w-overlay flex-col overflow-y-auto p-inline", className)}
+        className={cn(
+          overlaySurfaceClass,
+          "flex max-h-overlay max-w-overlay flex-col overflow-y-auto p-inline",
+          className,
+        )}
       />
     </MenuPrimitive.Portal>
   );
