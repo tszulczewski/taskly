@@ -1,7 +1,7 @@
 # Filter the task list by places and search
 
 - **Date:** 2026-12-03
-- **Status:** draft (all open questions answered by the owner on 2026-12-03)
+- **Status:** implemented (PR #124, 2026-12-03; all open questions answered by the owner on 2026-12-03)
 - **Issue:** #122 (filed 2026-12-03 from the owner's comparison with prototype R02; the navigation part is #121)
 - **Design reference:** R02, `.ai/design/reference/R02-prototype.html` (`filterBar()`, `.chip`, `.btn-chip`, `.search`)
 
@@ -170,7 +170,7 @@ None.
 - **Reordering paused:** handles and move items disappear, as during a pending add. There is no extra message; the status line shows that a filter is on.
 - **Texts:** a `taskFilterText` pair (`plTaskFilterText` / `defaultTaskFilterText`) in `uiText`, Polish with the *ty* form (L3).
 
-Proposal mockups (illustrative, not accepted): [`assets/task-list-place-filter/mockup-01-desktop-light.png`](assets/task-list-place-filter/mockup-01-desktop-light.png) (from 640 px, light theme, "Łazienka" selected, search "rury") and [`assets/task-list-place-filter/mockup-02-phone-dark.png`](assets/task-list-place-filter/mockup-02-phone-dark.png) (390 px, dark theme, "Łazienka" selected, no text).
+Proposal mockups (illustrative, not accepted): [`assets/task-list-place-filter/mockup-01-desktop-light.png`](../assets/task-list-place-filter/mockup-01-desktop-light.png) (from 640 px, light theme, "Łazienka" selected, search "rury") and [`assets/task-list-place-filter/mockup-02-phone-dark.png`](../assets/task-list-place-filter/mockup-02-phone-dark.png) (390 px, dark theme, "Łazienka" selected, no text).
 
 Prototype: none accepted. R02 is a reference (`.ai/design/reference.md` R02.3). This spec takes its bordered chip with a dot and its search field (owner, 2026-12-03), and drops the tinted fill.
 

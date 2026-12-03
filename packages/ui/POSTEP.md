@@ -970,7 +970,7 @@ Product owner po codziennym używaniu wersji 1 przeoczał „Add places” w lin
 
 ## Etap 13: filtr listy zadań (2026-12-03)
 
-Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania po pokojach, a potem wyszukiwania po tytułach. Spec `.ai/specs/2026-12-03-task-list-place-filter.md` (zatwierdzony przez product ownera 2026-12-03).
+Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania po pokojach, a potem wyszukiwania po tytułach. Spec `.ai/specs/implemented/2026-12-03-task-list-place-filter.md` (zatwierdzony przez product ownera 2026-12-03).
 
 ### Decyzja X2 (przyjęta przez product ownera 2026-12-03, w specu filtra)
 

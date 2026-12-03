@@ -1,10 +1,10 @@
 # Filter the task list by places and search — implementation run
 
 - **Date:** 2026-12-03
-- **Spec:** .ai/specs/2026-12-03-task-list-place-filter.md (spec PR #123, merged; issue #122)
+- **Spec:** .ai/specs/implemented/2026-12-03-task-list-place-filter.md (spec PR #123, merged; issue #122)
 - **Outcome:** in progress
 
-Source doc: .ai/specs/2026-12-03-task-list-place-filter.md
+Source doc: .ai/specs/implemented/2026-12-03-task-list-place-filter.md
 
 ## Goal
 
