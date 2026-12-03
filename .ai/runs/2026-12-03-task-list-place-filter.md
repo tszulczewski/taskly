@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-03
 - **Spec:** .ai/specs/implemented/2026-12-03-task-list-place-filter.md (spec PR #123, merged; issue #122)
-- **Outcome:** in progress
+- **Outcome:** success (awaiting the owner's review and phone QA)
 
 Source doc: .ai/specs/implemented/2026-12-03-task-list-place-filter.md
 
@@ -70,7 +70,10 @@ PR: #124
 - `npm test`: 108 files, 1585 tests, 100% statements/branches/functions/lines (first run failed: the contrast test read `theme.css` as text and Prettier had wrapped a declaration with a trailing comment; comment moved to its own line).
 - `npm run build`: pass. `npm run audit` (`--audit-level=high`): pass; 4 moderate advisories pre-exist, no dependency changed.
 - `packages/ui`: `check:tokens` pass; `test:storybook` 124 files / 1014 tests in both themes, axe included (first run failed the Components catalog check: a new page must be listed in `blocks/catalog.ts`; fixed in 3f8fbdf); `build-storybook` pass.
-- `test:integration`: no Docker on this machine, so it ran against a throwaway `embedded-postgres` 16 in the scratchpad via `TEST_DATABASE_URL`, with a short `TMPDIR`. New suite 3/3 (first run caught a DB check made before the optimistic untick reached the server; now polled). Full suite: see below.
+- `test:integration`: no Docker on this machine, so it ran against a throwaway `embedded-postgres` 16 in the scratchpad via `TEST_DATABASE_URL`, with a short `TMPDIR`. New suite 3/3 (first run caught a DB check made before the optimistic untick reached the server; now polled).
+- Full `test:integration`, first run: 3 failures. Two were `subtasks-browser` AC2/AC4, where the row menu item was "outside the viewport". A probe showed a 361px menu placed above a trigger at y≈306 in the 577px window (top −59). The filter block had moved the list down, and `MenuContent` had no height cap. Fixed in the primitive (`max-h-overlay` + `overflow-y-auto`, an extension of D3), not in the test helper; the subtasks suite then passed 6/6. The third was `auth-http` "refuses even the right password while limited and accepts it after the window" (429 after the `X-Retry-After` wait). It fails the same way on a build of `origin/main` against the same local database, so it is environmental, not this change. Final full run: 354 passed, 7 skipped, 1 failed (that auth test). CI runs the suite on Testcontainers.
+- QA screenshots (temporary, uncommitted harness on the same build) showed pressed chips with a white border: `cn` (tailwind-merge) dropped `border-place-N` next to the `border-pressed` utility. Renamed it to `pressed-frame` and added a unit assertion (657ecf0). After that the gate was re-run: format, lint, check:agents, typecheck, `npm test` (1585, 100%), check:tokens, `test:storybook` (1014), build, build-storybook, and the task-filter + places browser suites (14/14) all pass.
+- Step 10 (`om-auto-review-pr`) was not run: the owner reviews PRs themselves and asked not to start review agents (memory, AGENTS.md).
 
 ## Problems / open questions
 
