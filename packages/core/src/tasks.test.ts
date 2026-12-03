@@ -6,18 +6,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { requireRole } from "./access";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
-import { taskViewSchema } from "./schemas";
+import { PURCHASE_LIMIT, PURCHASE_LIMIT_MESSAGE, taskViewSchema } from "./schemas";
 import {
   createTask,
   deleteTask,
   listTasks,
   moveTask,
+  requirePurchaseRoom,
   requireTaskRole,
   setTaskCompleted,
   setTaskPlace,
   updateTask,
 } from "./tasks";
-import type { Db } from "./types";
+import type { Db, Tx } from "./types";
 
 vi.mock("./access", () => ({ requireRole: vi.fn() }));
 const mockedRequireRole = vi.mocked(requireRole);
@@ -40,6 +41,12 @@ const PLACES_SELECT =
 const PLACES_ORDER = ' order by "places"."position" COLLATE "C", "places"."id" asc';
 /** Rows for the next places reads (`[taskId, placeId, name, color]`); none by default. */
 let placeReplies: unknown[][][] = [];
+const PURCHASES_SELECT =
+  'select "shopping_items"."task_id", "shopping_items"."id", "shopping_items"."title" from "shopping_items" inner join "tasks" on "tasks"."id" = "shopping_items"."task_id" inner join "list_members" on ("list_members"."list_id" = "shopping_items"."list_id" and "list_members"."user_id" = $1) where (';
+const PURCHASES_ORDER =
+  ' and "shopping_items"."checked" = $4) order by "shopping_items"."created_at" asc, "shopping_items"."id" asc';
+/** Rows for the next pending-purchase reads (`[taskId, itemId, title]`); none by default. */
+let purchaseReplies: unknown[][][] = [];
 type Reply = unknown[][] | unknown;
 
 /**
@@ -51,6 +58,7 @@ type Reply = unknown[][] | unknown;
 function fakeDb(...replies: Reply[]) {
   const log: Logged[] = [];
   const placeLog: { sql: string; params: unknown[] }[] = [];
+  const purchaseLog: { sql: string; params: unknown[] }[] = [];
   const client = {
     query: vi.fn(async (config: { text: string }, params: unknown[] = []) => {
       if (/^(begin|commit|rollback)$/.test(config.text)) {
@@ -62,6 +70,11 @@ function fakeDb(...replies: Reply[]) {
         placeLog.push({ sql: config.text, params });
         return { rows: placeReplies.shift() ?? [] };
       }
+      // The pending purchases of every view (spec E04): logged apart too.
+      if (config.text.startsWith(PURCHASES_SELECT)) {
+        purchaseLog.push({ sql: config.text, params });
+        return { rows: purchaseReplies.shift() ?? [] };
+      }
       log.push({ sql: config.text, params });
       if (replies.length === 0) throw new Error(`unexpected query: ${config.text}`);
       const reply = replies.shift();
@@ -70,7 +83,7 @@ function fakeDb(...replies: Reply[]) {
     }),
   };
   const db = drizzle({ client: client as unknown as Pool, schema }) as unknown as Db;
-  return { db, log, placeLog };
+  return { db, log, placeLog, purchaseLog };
 }
 
 /** A pg error as node-postgres raises it, with row values in its detail. */
@@ -84,6 +97,7 @@ function pgError(code: string) {
 beforeEach(() => {
   mockedRequireRole.mockReset();
   placeReplies = [];
+  purchaseReplies = [];
 });
 
 function grantRole(log: Logged[], role: "owner" | "editor" | "viewer" = "editor") {
@@ -151,6 +165,17 @@ const viewQueryOf = (id: string) => ({
   params: [id, id],
 });
 
+/** `settlePurchases`: a task's subtasks, then the pending purchases of `ids`, all `FOR UPDATE`. */
+const lockSubtasksOf = (id: string) => ({
+  sql: 'select "id" from "tasks" where ("tasks"."list_id" = $1 and "tasks"."parent_id" = $2) order by "tasks"."id" asc for update',
+  params: [listId, id],
+});
+/** Only the purchases on lists `userId` is a member of, with that role; only the items locked. */
+const lockPendingOf = (taskIds: string[]) => ({
+  sql: `select "shopping_items"."id", "list_members"."role" from "shopping_items" inner join "list_members" on ("list_members"."list_id" = "shopping_items"."list_id" and "list_members"."user_id" = $1) where ("shopping_items"."task_id" in (${taskIds.map((_, i) => `$${i + 2}`).join(", ")}) and "shopping_items"."checked" = $${taskIds.length + 2}) order by "shopping_items"."id" asc for update of "shopping_items"`,
+  params: [userId, ...taskIds, false],
+});
+
 describe("createTask", () => {
   it("authorizes write, locks the list row, appends after the last top-level task and returns its view", async () => {
     const { db, log } = fakeDb(
@@ -175,6 +200,8 @@ describe("createTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -208,6 +235,8 @@ describe("createTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -434,6 +463,8 @@ describe("createTask", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [
@@ -446,6 +477,8 @@ describe("createTask", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
           {
@@ -457,6 +490,8 @@ describe("createTask", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a1",
           },
         ],
@@ -644,6 +679,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 1,
         subtasks: [
@@ -656,6 +693,8 @@ describe("listTasks", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
           {
@@ -667,6 +706,8 @@ describe("listTasks", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
         ],
@@ -680,6 +721,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [
@@ -692,6 +735,8 @@ describe("listTasks", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: "a0",
           },
         ],
@@ -741,6 +786,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -754,6 +801,8 @@ describe("listTasks", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -889,6 +938,8 @@ describe("updateTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -973,6 +1024,8 @@ describe("updateTask", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         subtasks: [expect.objectContaining({ id: taskId, important: true, urgent: false })],
       }),
     );
@@ -1092,6 +1145,8 @@ describe("updateTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 1,
       subtasks: [
@@ -1104,6 +1159,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
         {
@@ -1115,6 +1172,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
       ],
@@ -1188,6 +1247,8 @@ describe("updateTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 0,
       subtasks: [
@@ -1200,6 +1261,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
         {
@@ -1211,6 +1274,8 @@ describe("updateTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
       ],
@@ -1275,7 +1340,7 @@ describe("deleteTask", () => {
   const deleteQuery = { sql: 'delete from "tasks" where "tasks"."id" = $1', params: [taskId] };
 
   it("authorizes write on the task, deletes it and returns null for a top-level task", async () => {
-    const { db, log } = fakeDb([[listId]], [taskRow], []);
+    const { db, log } = fakeDb([[listId]], [taskRow], [], [], []);
     grantRole(log);
 
     await expect(deleteTask(db, userId, taskId)).resolves.toBeNull();
@@ -1285,6 +1350,8 @@ describe("deleteTask", () => {
       readListId,
       "requireRole write",
       lockTask,
+      lockSubtasksOf(taskId),
+      lockPendingOf([taskId]),
       deleteQuery,
       "commit",
     ]);
@@ -1294,6 +1361,7 @@ describe("deleteTask", () => {
     const { db, log } = fakeDb(
       [[listId]],
       [subtaskRow],
+      [],
       [],
       [
         [ids.a, null, "Bathroom", null, 100000, 200000, "todo", "a0", false, false],
@@ -1311,6 +1379,8 @@ describe("deleteTask", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       unestimatedSubtasks: 1,
       subtasks: [
@@ -1323,6 +1393,8 @@ describe("deleteTask", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           position: "a0",
         },
       ],
@@ -1332,6 +1404,7 @@ describe("deleteTask", () => {
       readListId,
       "requireRole write",
       lockTask,
+      lockPendingOf([taskId]),
       deleteQuery,
       viewQueryOf(ids.a),
       "commit",
@@ -1342,6 +1415,7 @@ describe("deleteTask", () => {
     const { db } = fakeDb(
       [[listId]],
       [subtaskRow],
+      [],
       [],
       [[ids.a, null, "Bathroom", null, 100000, 200000, "todo", "a0", false, false]],
     );
@@ -1357,6 +1431,8 @@ describe("deleteTask", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: "a0",
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -1430,6 +1506,8 @@ describe("setTaskCompleted", () => {
       [[listId]],
       [taskRow],
       [],
+      [],
+      [],
       [viewRow("done"), [ids.a1, taskId, "Plaster", null, 30, 40, "done", "a0", false, false]],
     );
     grantRole(log);
@@ -1443,12 +1521,21 @@ describe("setTaskCompleted", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         // A completed subtask still counts in its task's sum (R14).
         estimate: { minGrosze: 30, maxGrosze: 40 },
         subtasks: [expect.objectContaining({ id: ids.a1, completed: true })],
       }),
     );
-    expect(log).toEqual([...start, completeTree, viewQueryOf(taskId), "commit"]);
+    expect(log).toEqual([
+      ...start,
+      lockSubtasksOf(taskId),
+      lockPendingOf([taskId]),
+      completeTree,
+      viewQueryOf(taskId),
+      "commit",
+    ]);
   });
 
   it("completes a subtask alone and returns its parent's view (R11)", async () => {
@@ -1456,6 +1543,7 @@ describe("setTaskCompleted", () => {
       [[listId]],
       [[listId]],
       [subtaskRow],
+      [],
       [],
       [
         [ids.a, null, "Bathroom", null, null, null, "todo", "a0", false, false],
@@ -1467,7 +1555,13 @@ describe("setTaskCompleted", () => {
     const view = await setTaskCompleted(db, userId, taskId, { completed: true });
 
     expect(view).toEqual(expect.objectContaining({ id: ids.a, completed: false }));
-    expect(log).toEqual([...start, completeTree, viewQueryOf(ids.a), "commit"]);
+    expect(log).toEqual([
+      ...start,
+      lockPendingOf([taskId]),
+      completeTree,
+      viewQueryOf(ids.a),
+      "commit",
+    ]);
   });
 
   it("reopens a task before its first sibling and writes only that row", async () => {
@@ -1617,6 +1711,105 @@ describe("places on the views", () => {
       {
         sql: `${PLACES_SELECT}("tasks"."id" = $1 or "tasks"."parent_id" = $2)${PLACES_ORDER}`,
         params: [taskId, taskId],
+      },
+    ]);
+  });
+});
+
+describe("pending purchases on the views (spec E04)", () => {
+  const klej = "66666666-6666-4666-8666-666666666666";
+  const fuga = "77777777-7777-4777-8777-777777777777";
+  const row = (id: string, parentId: string | null, title: string, status: "todo" | "done") => [
+    id,
+    parentId,
+    title,
+    null,
+    null,
+    null,
+    status,
+    "a0",
+    false,
+    false,
+  ];
+
+  it("reads the list's unbought purchases in one query and marks the rows that wait for one", async () => {
+    purchaseReplies = [
+      [
+        [ids.a, fuga, "Fuga"],
+        [ids.a1, klej, "Klej"],
+        [ids.a, ids.b1, "Taśma"],
+      ],
+    ];
+    const { db, log, purchaseLog } = fakeDb([
+      row(ids.a, null, "Bathroom", "todo"),
+      row(ids.b, null, "Hall", "todo"),
+      row(ids.a1, ids.a, "Grout", "todo"),
+    ]);
+    grantRole(log, "viewer");
+
+    const [bathroom, hall] = await listTasks(db, userId, listId);
+
+    expect(taskViewSchema.parse(bathroom)).toEqual(bathroom);
+    expect(bathroom).toMatchObject({
+      pendingPurchases: [
+        { id: fuga, title: "Fuga" },
+        { id: ids.b1, title: "Taśma" },
+      ],
+      requiresPurchase: true,
+      subtasks: [{ pendingPurchases: [{ id: klej, title: "Klej" }], requiresPurchase: true }],
+    });
+    expect(hall).toMatchObject({ pendingPurchases: [], requiresPurchase: false });
+    expect(purchaseLog).toEqual([
+      {
+        sql: `${PURCHASES_SELECT}"tasks"."list_id" = $2 and "shopping_items"."checked" = $3) order by "shopping_items"."created_at" asc, "shopping_items"."id" asc`,
+        params: [userId, listId, false],
+      },
+    ]);
+  });
+
+  it("raises a task's marker for an open subtask's purchase, never for a completed row's", async () => {
+    purchaseReplies = [[[ids.a1, klej, "Klej"]], [[ids.a1, klej, "Klej"]], [[ids.b, fuga, "Fuga"]]];
+    const open = fakeDb([
+      row(ids.a, null, "Bathroom", "todo"),
+      row(ids.a1, ids.a, "Grout", "todo"),
+    ]);
+    grantRole(open.log);
+    const [task] = await listTasks(open.db, userId, listId);
+    expect([task!.requiresPurchase, task!.pendingPurchases]).toEqual([true, []]);
+
+    const doneSubtask = fakeDb([
+      row(ids.a, null, "Bathroom", "todo"),
+      row(ids.a1, ids.a, "Grout", "done"),
+    ]);
+    grantRole(doneSubtask.log);
+    const [withDone] = await listTasks(doneSubtask.db, userId, listId);
+    expect(withDone).toMatchObject({
+      requiresPurchase: false,
+      subtasks: [{ pendingPurchases: [{ id: klej, title: "Klej" }], requiresPurchase: false }],
+    });
+
+    const doneTask = fakeDb([row(ids.b, null, "Hall", "done")]);
+    grantRole(doneTask.log);
+    const [hall] = await listTasks(doneTask.db, userId, listId);
+    expect(hall).toMatchObject({
+      pendingPurchases: [{ id: fuga, title: "Fuga" }],
+      requiresPurchase: false,
+    });
+  });
+
+  it("reads the purchases of a tree with its rows", async () => {
+    const { db, log, purchaseLog } = fakeDb(
+      [[listId]],
+      [taskRow],
+      [],
+      [[taskId, null, "Tiles", null, 100, 200, "todo", "a0", false, true]],
+    );
+    grantRole(log);
+    await updateTask(db, userId, taskId, { urgent: true });
+    expect(purchaseLog).toEqual([
+      {
+        sql: `${PURCHASES_SELECT}("tasks"."id" = $2 or "tasks"."parent_id" = $3)${PURCHASES_ORDER}`,
+        params: [userId, taskId, taskId, false],
       },
     ]);
   });
@@ -1807,5 +2000,161 @@ describe("moveTask", () => {
       moveTask(db, userId, taskId, { afterId: null, beforeId: null, position: "a0" }),
     ).rejects.toBeInstanceOf(ZodError);
     expect(log).toEqual([]);
+  });
+});
+
+describe("settling purchases on delete and completion (spec E04)", () => {
+  const [klej, fuga] = [ids.b1, ids.a2];
+  const tree = [[taskId, null, "Tiles", null, 100, 200, "done", "a0", false, false]];
+  const changed = new ConflictError("The purchases changed. Check and confirm again.");
+  const itemsWhere = (n: number) =>
+    `"shopping_items"."id" in (${Array.from({ length: n }, (_, i) => `$${i + 1}`).join(", ")})`;
+
+  it("deletes the purchases shown with the task", async () => {
+    const { db, log } = fakeDb(
+      [[listId]],
+      [taskRow],
+      [[ids.a1]],
+      [
+        [fuga, "editor"],
+        [klej, "owner"],
+      ],
+      [],
+      [],
+    );
+    grantRole(log);
+    await deleteTask(db, userId, taskId, { purchaseIds: [klej, fuga] });
+    expect(log.slice(4)).toEqual([
+      lockSubtasksOf(taskId),
+      lockPendingOf([taskId, ids.a1]),
+      { sql: `delete from "shopping_items" where ${itemsWhere(2)}`, params: [fuga, klej] },
+      { sql: 'delete from "tasks" where "tasks"."id" = $1', params: [taskId] },
+      "commit",
+    ]);
+  });
+
+  it.each([
+    [
+      "one more pending",
+      [
+        [klej, "editor"],
+        [fuga, "editor"],
+      ],
+      [klej],
+    ],
+    ["another one pending", [[fuga, "editor"]], [klej]],
+    ["none pending", [], [klej]],
+  ])("refuses a delete with %s, before any write", async (_name, pending, shown) => {
+    const { db, log } = fakeDb([[listId]], [taskRow], [], pending);
+    grantRole(log);
+    await expect(deleteTask(db, userId, taskId, { purchaseIds: shown })).rejects.toEqual(changed);
+    expect(log.at(-1)).toBe("rollback");
+  });
+
+  it("refuses with 403, before any write, a purchase on a shopping list the user only reads", async () => {
+    const { db, log } = fakeDb([[listId]], [taskRow], [], [[klej, "viewer"]]);
+    grantRole(log);
+    await expect(deleteTask(db, userId, taskId, { purchaseIds: [klej] })).rejects.toBeInstanceOf(
+      ForbiddenError,
+    );
+    expect(log.at(-1)).toBe("rollback");
+  });
+
+  it("refuses a malformed or repeated id before any query", async () => {
+    const { db, log } = fakeDb();
+    await expect(deleteTask(db, userId, taskId, { purchaseIds: ["x"] })).rejects.toBeInstanceOf(
+      ZodError,
+    );
+    await expect(
+      setTaskCompleted(db, userId, taskId, {
+        completed: true,
+        purchases: { action: "bought", ids: [klej, klej] },
+      }),
+    ).rejects.toBeInstanceOf(ZodError);
+    expect(log).toEqual([]);
+  });
+
+  it("completes with “bought”: marks them bought now, then completes the tree", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-02T10:00:00.000Z"), toFake: ["Date"] });
+    try {
+      const { db, log } = fakeDb(
+        [[listId]],
+        [[listId]],
+        [taskRow],
+        [],
+        [[klej, "editor"]],
+        [],
+        [],
+        tree,
+      );
+      grantRole(log);
+      await setTaskCompleted(db, userId, taskId, {
+        completed: true,
+        purchases: { action: "bought", ids: [klej] },
+      });
+      expect(log[7]).toEqual({
+        sql: `update "shopping_items" set "checked" = $1, "checked_at" = $2 where "shopping_items"."id" in ($3)`,
+        params: [true, "2026-12-02T10:00:00.000Z", klej],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("completes with “removed”: deletes them, then completes the tree", async () => {
+    const { db, log } = fakeDb(
+      [[listId]],
+      [[listId]],
+      [taskRow],
+      [],
+      [[klej, "editor"]],
+      [],
+      [],
+      tree,
+    );
+    grantRole(log);
+    await setTaskCompleted(db, userId, taskId, {
+      completed: true,
+      purchases: { action: "removed", ids: [klej] },
+    });
+    expect(log[7]).toEqual({
+      sql: `delete from "shopping_items" where ${itemsWhere(1)}`,
+      params: [klej],
+    });
+  });
+
+  it("settles nothing on a retry of a completed row", async () => {
+    const doneRow = taskRow.map((value, i) => (i === 5 ? "done" : value));
+    const { db, log } = fakeDb([[listId]], [[listId]], [doneRow], tree);
+    grantRole(log);
+    await setTaskCompleted(db, userId, taskId, {
+      completed: true,
+      purchases: { action: "removed", ids: [klej] },
+    });
+    expect(log).not.toContainEqual(lockSubtasksOf(taskId));
+  });
+});
+
+describe("requirePurchaseRoom (spec E04, the confirmation limit)", () => {
+  const lockTree = {
+    sql: "select pg_advisory_xact_lock($1, hashtext($2))",
+    params: [4, ids.a],
+  };
+  const countTree = {
+    sql: 'select count(*)::int from "shopping_items" inner join "tasks" on "tasks"."id" = "shopping_items"."task_id" where (("tasks"."id" = $1 or "tasks"."parent_id" = $2) and "shopping_items"."checked" = $3)',
+    params: [ids.a, ids.a, false],
+  };
+
+  it("locks the tree, then counts its unbought purchases on every list, and lets one more in below the limit", async () => {
+    const { db, log } = fakeDb([], [[PURCHASE_LIMIT - 1]]);
+    await requirePurchaseRoom(db as unknown as Tx, ids.a);
+    expect(log).toEqual([lockTree, countTree]);
+  });
+
+  it("refuses one more with 409 at the limit", async () => {
+    const { db } = fakeDb([], [[PURCHASE_LIMIT]]);
+    await expect(requirePurchaseRoom(db as unknown as Tx, ids.a)).rejects.toEqual(
+      new ConflictError(PURCHASE_LIMIT_MESSAGE),
+    );
   });
 });

@@ -26,14 +26,15 @@ Frames every signed-in page with a quiet top bar and one centred column, so the 
 
 ## 4. Anatomy
 
-| Part           | Required | Notes                                                                                         |
-| -------------- | -------- | --------------------------------------------------------------------------------------------- |
-| Top bar        | yes      | `<header>` with a 1px `color-border-divider` line under it (tokens: "line under the top bar") |
-| App name       | yes      | "Taskly", strong body text                                                                    |
-| Theme toggle   | yes      | `ThemeToggle`                                                                                 |
-| Sign out       | yes      | Ghost `Button` opening a `Menu`: "Sign out of this device", "Sign out of other devices" (#78) |
-| Sign-out error | optional | `Alert` under the bar: "Could not sign out. Try again." (decision E7)                         |
-| Column         | yes      | `<main>`, at most `layout-content-max-width` 980px, page gutter, `space-page-top` (P01)       |
+| Part           | Required | Notes                                                                                                                                   |
+| -------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Top bar        | yes      | `<header>` with a 1px `color-border-divider` line under it (tokens: "line under the top bar")                                           |
+| App name       | yes      | "Taskly", strong body text; with the page links, shown from 640px only (spec E04)                                                       |
+| Page links     | optional | With `current`: "Tasks" and "Shopping" as `Link`s, the current one plain with `aria-current` (spec E04, A9)                             |
+| Theme toggle   | yes      | `ThemeToggle`                                                                                                                           |
+| Sign out       | yes      | Ghost `Button` opening a `Menu`: "Sign out of this device", "Sign out of other devices" (#78); an icon below 640px, the word from 640px |
+| Sign-out error | optional | `Alert` under the bar: "Could not sign out. Try again." (decision E7)                                                                   |
+| Column         | yes      | `<main>`, at most `layout-content-max-width` 980px, page gutter, `space-page-top` (P01)                                                 |
 
 No bottom navigation on phones in version 1: it would have one item, because version 1 has one screen (P07; owner decision E1).
 
@@ -73,11 +74,11 @@ No hover, focus or pressed look of its own, so no state matrix here: those state
 
 ## 9. Responsive
 
-| Width  | Behaviour                                              | Source          |
-| ------ | ------------------------------------------------------ | --------------- |
-| 320px  | Name, theme icons, "Sign out" in one row; gutter 16px. | R02.11, T7, E10 |
-| 768px  | Theme words appear; gutter 24px.                       | T7              |
-| 1440px | Bar content and column at most 980px, centred.         | P01, R01.5      |
+| Width  | Behaviour                                                                                                                                                                                                                                                         | Source          |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 320px  | Name, theme icons, "Sign out" in one row; gutter 16px. With page links, the links take the name's place and "Sign out" is an icon (named by `aria-label` and a tooltip) below 640px, so the row fits in Polish too (spec E04; QA of the PR that added the links). | R02.11, T7, E10 |
+| 768px  | Theme words appear; gutter 24px.                                                                                                                                                                                                                                  | T7              |
+| 1440px | Bar content and column at most 980px, centred.                                                                                                                                                                                                                    | P01, R01.5      |
 
 ## 10. API
 

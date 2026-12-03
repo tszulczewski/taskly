@@ -23,6 +23,8 @@ const view: TaskView = {
   important: false,
   urgent: false,
   places: [{ id: PLACE, name: "Salon", color: 1 }],
+  pendingPurchases: [],
+  requiresPurchase: false,
   position: "a0",
   unestimatedSubtasks: 0,
   subtasks: [],

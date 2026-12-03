@@ -1,0 +1,3 @@
+ALTER TABLE "shopping_items" ADD COLUMN "task_id" uuid;--> statement-breakpoint
+ALTER TABLE "shopping_items" ADD CONSTRAINT "shopping_items_task_id_tasks_id_fk" FOREIGN KEY ("task_id") REFERENCES "public"."tasks"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "shopping_items_task_idx" ON "shopping_items" USING btree ("task_id") WHERE "shopping_items"."task_id" IS NOT NULL;

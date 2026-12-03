@@ -4,7 +4,14 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireRole } from "./access";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
-import { createList, deleteList, ensureDefaultList, listsForUser, renameList } from "./lists";
+import {
+  createList,
+  deleteList,
+  ensureDefaultList,
+  ensureShoppingList,
+  listsForUser,
+  renameList,
+} from "./lists";
 import type { Db } from "./types";
 
 vi.mock("./access", () => ({ requireRole: vi.fn() }));
@@ -262,5 +269,25 @@ describe("ensureDefaultList", () => {
     await expect(ensureDefaultList(db, userId)).resolves.toBe(otherId);
     expect(calls).toEqual(["select", "insert list", "tx select"]);
     expect(render(where.mock.calls[1]![0])).toEqual(defaultListLookup);
+  });
+
+  it("ensureShoppingList finds or creates the user's shopping list, never the project list", async () => {
+    const shoppingLookup = { ...defaultListLookup, params: [userId, "shopping"] };
+    const hit = ensureDb([[{ id: listId }]]);
+    await expect(ensureShoppingList(hit.db, userId)).resolves.toBe(listId);
+    expect(render(hit.where.mock.calls[0]![0])).toEqual(shoppingLookup);
+
+    const miss = ensureDb([[]], [{ id: otherId }]);
+    await expect(ensureShoppingList(miss.db, userId)).resolves.toBe(otherId);
+    expect(miss.values).toHaveBeenNthCalledWith(1, {
+      name: "Shopping",
+      kind: "shopping",
+      defaultForUserId: userId,
+    });
+    expect(miss.values).toHaveBeenNthCalledWith(2, { listId: otherId, userId, role: "owner" });
+
+    const lost = ensureDb([[], [{ id: listId }]]);
+    await expect(ensureShoppingList(lost.db, userId)).resolves.toBe(listId);
+    expect(render(lost.where.mock.calls[1]![0])).toEqual(shoppingLookup);
   });
 });

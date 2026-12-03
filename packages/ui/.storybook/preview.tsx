@@ -89,7 +89,8 @@ const preview: Preview = {
               "E01 Tasks and subtasks",
               "E02 Order, markers and places",
               "E03 Completion and future expenses",
-              "E04 Later",
+              "E04 Shopping list",
+              "E05 Later",
             ],
           ],
           "Foundations",
@@ -148,6 +149,8 @@ const preview: Preview = {
             ["Place picker", "Place tag", "Place color picker"],
             "Expenses",
             ["Future expenses", "Unestimated tasks"],
+            "Shopping",
+            ["Shopping list"],
           ],
           "Patterns",
           [

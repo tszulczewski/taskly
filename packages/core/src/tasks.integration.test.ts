@@ -5,10 +5,15 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
-import { createList, ensureDefaultList } from "./lists";
+import { createList, ensureDefaultList, ensureShoppingList } from "./lists";
 import { MAX_ESTIMATE_GROSZE } from "./money";
 import { positionBetween } from "./position";
-import { taskListResponseSchema, type TaskView, taskViewSchema } from "./schemas";
+import {
+  PURCHASES_CHANGED_MESSAGE,
+  taskListResponseSchema,
+  type TaskView,
+  taskViewSchema,
+} from "./schemas";
 import {
   createTask,
   deleteTask,
@@ -101,6 +106,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: expect.any(String),
       unestimatedSubtasks: 0,
       subtasks: [],
@@ -299,6 +306,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 0,
         subtasks: [],
@@ -373,6 +382,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 1,
         subtasks: [
@@ -385,6 +396,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: expect.any(String),
           },
           {
@@ -396,6 +409,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: expect.any(String),
           },
         ],
@@ -451,6 +466,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: true,
         urgent: true,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
       });
       expect(view).toEqual(expect.objectContaining({ important: false, urgent: false }));
       expect(await markersOf(listId)).toEqual({ Tiles: [false, false] });
@@ -502,6 +519,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
           important: false,
           urgent: false,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           subtasks: [
             expect.objectContaining({ id: sub.id, important: true, urgent: false }),
             expect.objectContaining({ id: other.id, important: false, urgent: false }),
@@ -516,6 +535,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
           important: false,
           urgent: true,
           places: [],
+          pendingPurchases: [],
+          requiresPurchase: false,
           subtasks: [
             expect.objectContaining({ id: sub.id, important: true, urgent: false }),
             expect.objectContaining({ id: other.id, important: false, urgent: false }),
@@ -621,6 +642,180 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
       expect(error).toBeInstanceOf(NotFoundError);
       expect((error as NotFoundError).resource).toBe("Task");
       expect(await rowsOf(listId)).toEqual([row]);
+    });
+  });
+
+  // Spec E04, Delta "Delete confirmation" and "Completion confirmation": the scenarios that replace
+  // the characterization of delete and complete before purchases.
+  describe("delete and complete with purchases (spec E04)", () => {
+    /** An item on Alice's shopping list for `taskId`, written directly. */
+    async function purchase(taskId: string, title: string, bought = false) {
+      const listId = await ensureShoppingList(db, ids.alice);
+      const [row] = await db
+        .insert(schema.shoppingItems)
+        .values({
+          listId,
+          taskId,
+          title,
+          position: `${Date.now()}-${Math.random()}`,
+          checked: bought,
+          checkedAt: bought ? new Date() : null,
+        })
+        .returning({ id: schema.shoppingItems.id });
+      return row!.id;
+    }
+    const item = async (id: string) =>
+      (await db.select().from(schema.shoppingItems).where(eq(schema.shoppingItems.id, id)))[0];
+
+    it("deletes a task with the purchases shown, keeps a bought one without its link", async () => {
+      const { listId, taskId } = await listWithTask("Delete with purchases");
+      const subtask = await addSubtask(listId, taskId, "a0", null);
+      const klej = await purchase(taskId, "Klej");
+      const fuga = await purchase(subtask, "Fuga");
+      const kupiony = await purchase(taskId, "Kupiony", true);
+
+      await expect(
+        deleteTask(db, ids.alice, taskId, { purchaseIds: [fuga, klej] }),
+      ).resolves.toBeNull();
+
+      expect(await rowsOf(listId)).toEqual([]);
+      expect([await item(klej), await item(fuga)]).toEqual([undefined, undefined]);
+      expect(await item(kupiony)).toMatchObject({ taskId: null, checked: true });
+    });
+
+    it("refuses a delete or a completion whose purchases changed, and changes nothing", async () => {
+      const { listId, taskId, row } = await listWithTask("Purchases changed");
+      const klej = await purchase(taskId, "Klej");
+      const changed = new ConflictError(PURCHASES_CHANGED_MESSAGE);
+      await expect(deleteTask(db, ids.alice, taskId)).rejects.toEqual(changed);
+      await expect(deleteTask(db, ids.alice, taskId, { purchaseIds: [unknownId] })).rejects.toEqual(
+        changed,
+      );
+      await expect(setTaskCompleted(db, ids.alice, taskId, { completed: true })).rejects.toEqual(
+        changed,
+      );
+      expect(await rowsOf(listId)).toEqual([row]);
+      expect(await item(klej)).toMatchObject({ checked: false, taskId });
+    });
+
+    it("completes with “bought”: the items are bought; reopening restores nothing", async () => {
+      const { listId, taskId } = await listWithTask("Complete bought");
+      const subtask = await addSubtask(listId, taskId, "a0", null);
+      const klej = await purchase(subtask, "Klej");
+      const view = await setTaskCompleted(db, ids.alice, taskId, {
+        completed: true,
+        purchases: { action: "bought", ids: [klej] },
+      });
+      expect(view).toMatchObject({ completed: true, requiresPurchase: false });
+      expect(await item(klej)).toMatchObject({ checked: true, taskId: subtask });
+      // A retry changes nothing, even with ids no longer pending.
+      await setTaskCompleted(db, ids.alice, taskId, {
+        completed: true,
+        purchases: { action: "bought", ids: [klej] },
+      });
+      const reopened = await setTaskCompleted(db, ids.alice, taskId, { completed: false });
+      expect(reopened).toMatchObject({ completed: false, requiresPurchase: false });
+      expect(await item(klej)).toMatchObject({ checked: true });
+    });
+
+    it("completes with “removed”: the items are deleted, the task and its subtasks completed", async () => {
+      const { listId, taskId } = await listWithTask("Complete removed");
+      const subtask = await addSubtask(listId, taskId, "a0", null);
+      const klej = await purchase(subtask, "Klej");
+      const view = await setTaskCompleted(db, ids.alice, taskId, {
+        completed: true,
+        purchases: { action: "removed", ids: [klej] },
+      });
+      expect([view.completed, view.subtasks[0]!.completed]).toEqual([true, true]);
+      expect(await item(klej)).toBeUndefined();
+    });
+
+    it("a subtask completes with its own purchases only", async () => {
+      const { listId, taskId } = await listWithTask("Complete a subtask");
+      const subtask = await addSubtask(listId, taskId, "a0", null);
+      const own = await purchase(subtask, "Own");
+      const parents = await purchase(taskId, "Parent's");
+      await setTaskCompleted(db, ids.alice, subtask, {
+        completed: true,
+        purchases: { action: "bought", ids: [own] },
+      });
+      expect(await item(own)).toMatchObject({ checked: true });
+      expect(await item(parents)).toMatchObject({ checked: false });
+    });
+
+    /** Waits until a backend of this database waits on a lock. */
+    async function waitForLockWait() {
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        const { rows } = await pool.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM pg_stat_activity
+           WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        if (rows[0]!.n > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error("the completion never waited on a lock");
+    }
+
+    /** Runs `hold` in a transaction kept open until the completion waits on it, then commits. */
+    async function racing(hold: (tx: Tx) => Promise<void>, completing: () => Promise<unknown>) {
+      const release = deferred();
+      const held = deferred();
+      const holder = db.transaction(async (tx) => {
+        await hold(tx);
+        held.resolve();
+        await release.promise;
+      });
+      await held.promise;
+      const result = settle(completing());
+      try {
+        await waitForLockWait();
+      } finally {
+        release.resolve();
+        await holder;
+      }
+      return result;
+    }
+
+    it("a purchase added to a subtask while the task completes: the completion gets 409", async () => {
+      const { listId, taskId } = await listWithTask("Race add");
+      const subtask = await addSubtask(listId, taskId, "a0", null);
+      const shopping = await ensureShoppingList(db, ids.alice);
+      const result = await racing(
+        async (tx) => {
+          // What `addPurchase` does: the row `FOR UPDATE`, then the insert.
+          await tx.select().from(schema.tasks).where(eq(schema.tasks.id, subtask)).for("update");
+          await tx.insert(schema.shoppingItems).values({
+            listId: shopping,
+            taskId: subtask,
+            title: "Late",
+            position: `${Date.now()}`,
+          });
+        },
+        () => setTaskCompleted(db, ids.alice, taskId, { completed: true }),
+      );
+      expect(result).toEqual({ error: new ConflictError(PURCHASES_CHANGED_MESSAGE) });
+      expect((await listTasks(db, ids.alice, listId))[0]!.completed).toBe(false);
+    });
+
+    it("an item bought on the list while the task completes with removal: 409, the item stays", async () => {
+      const { taskId } = await listWithTask("Race tick");
+      const klej = await purchase(taskId, "Klej");
+      const result = await racing(
+        async (tx) => {
+          await tx
+            .update(schema.shoppingItems)
+            .set({ checked: true, checkedAt: new Date() })
+            .where(eq(schema.shoppingItems.id, klej));
+        },
+        () =>
+          setTaskCompleted(db, ids.alice, taskId, {
+            completed: true,
+            purchases: { action: "removed", ids: [klej] },
+          }),
+      );
+      expect(result).toEqual({ error: new ConflictError(PURCHASES_CHANGED_MESSAGE) });
+      expect(await item(klej)).toMatchObject({ checked: true });
     });
   });
 
@@ -869,6 +1064,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 0,
         subtasks: [
@@ -881,6 +1078,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
             important: false,
             urgent: false,
             places: [],
+            pendingPurchases: [],
+            requiresPurchase: false,
             position: expect.any(String),
           },
         ],
@@ -934,6 +1133,8 @@ describe.skipIf(!url)("tasks service (real PostgreSQL)", () => {
         important: false,
         urgent: false,
         places: [],
+        pendingPurchases: [],
+        requiresPurchase: false,
         position: expect.any(String),
         unestimatedSubtasks: 0,
         subtasks: [],

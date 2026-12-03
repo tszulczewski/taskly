@@ -48,6 +48,8 @@ function view(title: string, extra: Partial<TaskView> = {}): TaskView {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
     unestimatedSubtasks: 0,
     subtasks: [],
@@ -80,6 +82,8 @@ describe("toTaskItem", () => {
       unestimatedSubtasks: 0,
       subtasks: [],
       pending: false,
+      requiresPurchase: false,
+      purchases: [],
     });
     const item = toTaskItem(task);
     expect(toCreateInput(form({ amount: item.amount, upTo: item.upTo }))).toMatchObject({
@@ -104,6 +108,8 @@ describe("toTaskItem", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const item = toTaskItem({
@@ -125,8 +131,23 @@ describe("toTaskItem", () => {
         amount: "",
         upTo: "",
         pending: false,
+        requiresPurchase: false,
+        purchases: [],
       },
     ]);
+  });
+
+  it("maps the marker and the purchases to settle: a task's own and its subtasks' (spec E04)", () => {
+    const purchase = (title: string) => ({ id: crypto.randomUUID(), title });
+    const [klej, fuga] = [purchase("Klej"), purchase("Fuga")];
+    const sub = { ...view("Grout"), pendingPurchases: [fuga], requiresPurchase: true };
+    const item = toTaskItem({
+      ...view("Tiles", { subtasks: [sub] }),
+      pendingPurchases: [klej],
+      requiresPurchase: true,
+    });
+    expect(item).toMatchObject({ requiresPurchase: true, purchases: [klej, fuga] });
+    expect(item.subtasks![0]).toMatchObject({ requiresPurchase: true, purchases: [fuga] });
   });
 
   it("maps each row's own markers, for a task and for its subtasks (#18 AC4)", () => {
@@ -155,6 +176,8 @@ describe("toTaskItem", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a1",
     };
     const item = toTaskItem(view("Paint", { completed: true, subtasks: [done] }));
@@ -173,6 +196,8 @@ describe("toTaskItem", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     // A sum above the typed-amount cap must not reach the (hidden) amount fields.
@@ -193,6 +218,8 @@ describe("toTaskItem", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const own = { minGrosze: 45_000, maxGrosze: 45_000 };
@@ -301,6 +328,8 @@ describe("toUpdateInput", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const parent = view("Paint", { subtasks: [subtask] });
@@ -330,6 +359,8 @@ describe("toUpdateInput", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const parent = view("Paint", {
@@ -359,6 +390,8 @@ describe("toUpdateInput", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const bare = view("Paint", { estimate: { minGrosze: 30_000, maxGrosze: 40_000 } });
@@ -384,6 +417,8 @@ describe("toUpdateInput", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const bare = view("Paint", { estimate: { minGrosze: 30_000, maxGrosze: 40_000 } });
@@ -407,6 +442,8 @@ describe("toUpdateInput", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const parent = view("Paint", { subtasks: [temporary] });
@@ -437,6 +474,8 @@ describe("subtaskAdded", () => {
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
   });
   const own = { minGrosze: 100_000, maxGrosze: 200_000 };
@@ -512,6 +551,8 @@ describe("subtaskDeleted", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     expect(subtaskDeleted(null, TASK_SCREEN_TEXT)).toBeUndefined();
@@ -536,6 +577,8 @@ describe("hasTask and isNotFound", () => {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
     };
     const parent = view("Paint", { subtasks: [subtask] });

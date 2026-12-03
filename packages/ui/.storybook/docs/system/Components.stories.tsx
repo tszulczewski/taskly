@@ -40,3 +40,5 @@ export const Tasks: Story = { args: { group: "Product · Tasks" } };
 export const Places: Story = { args: { group: "Product · Places" } };
 
 export const Expenses: Story = { args: { group: "Product · Expenses" } };
+
+export const Shopping: Story = { args: { group: "Product · Shopping" } };

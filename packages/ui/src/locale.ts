@@ -16,6 +16,7 @@ import {
   plSignUpFormText,
   type SignUpFormText,
 } from "./product/sign-in/text";
+import { defaultShoppingText, plShoppingText, type ShoppingText } from "./product/shopping/text";
 import { defaultTaskText, plTaskText, type TaskText } from "./product/tasks/text";
 
 /** Polish is the main language, English the second (Q5); the browser picks one (decision L3). */
@@ -25,6 +26,7 @@ export type Locale = "pl" | "en";
 export interface UiText {
   tasks: TaskText;
   places: PlaceText;
+  shopping: ShoppingText;
   expenses: ExpensesText;
   signIn: SignInFormText;
   signUp: SignUpFormText;
@@ -36,6 +38,7 @@ export const uiText: Record<Locale, UiText> = {
   pl: {
     tasks: plTaskText,
     places: plPlaceText,
+    shopping: plShoppingText,
     expenses: plExpensesText,
     signIn: plSignInFormText,
     signUp: plSignUpFormText,
@@ -45,6 +48,7 @@ export const uiText: Record<Locale, UiText> = {
   en: {
     tasks: defaultTaskText,
     places: defaultPlaceText,
+    shopping: defaultShoppingText,
     expenses: defaultExpensesText,
     signIn: defaultSignInFormText,
     signUp: defaultSignUpFormText,

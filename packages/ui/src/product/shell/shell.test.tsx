@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Activity } from "react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { Activity, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SignOutOtherDevicesResult } from "./app-header";
+import { AppHeader, type SignOutOtherDevicesResult } from "./app-header";
 import { AppShell } from "./app-shell";
+import { plAppHeaderText } from "./text";
 import { ThemeToggle } from "./theme-toggle";
 
 afterEach(cleanup);
@@ -181,5 +182,49 @@ describe("AppShell", () => {
     rerender(shell(onSignOut, false, onSignOutOtherDevices));
     rerender(shell(onSignOut, true, onSignOutOtherDevices));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("AppHeader page links (spec E04)", () => {
+  const header = (props: Partial<Parameters<typeof AppHeader>[0]> = {}) =>
+    render(
+      <AppHeader
+        theme="dark"
+        onThemeChange={vi.fn()}
+        onSignOut={vi.fn()}
+        onSignOutOtherDevices={vi.fn()}
+        {...props}
+      />,
+    );
+
+  it("shows no page links without a current page", () => {
+    header();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.getByText("Taskly").className).not.toContain("hidden");
+  });
+
+  it("links both pages and marks the current one", () => {
+    header({ current: "shopping" });
+    const nav = screen.getByRole("navigation", { name: "Pages" });
+    const tasks = within(nav).getByRole("link", { name: "Tasks" });
+    const shopping = within(nav).getByRole("link", { name: "Shopping" });
+    expect(tasks.getAttribute("href")).toBe("/");
+    expect(tasks.getAttribute("aria-current")).toBeNull();
+    expect(shopping.getAttribute("href")).toBe("/shopping");
+    expect(shopping.getAttribute("aria-current")).toBe("page");
+    // Below 640px the links name the app's two places instead of its name.
+    expect(screen.getByText("Taskly").className).toContain("hidden");
+  });
+
+  it("renders the app's router link and the Polish names", () => {
+    const RouterLink = ({ href, ...props }: ComponentProps<"a">) => (
+      <a data-router="yes" href={href} {...props} />
+    );
+    header({ current: "tasks", linkComponent: RouterLink, text: plAppHeaderText });
+    const tasks = screen.getByRole("link", { name: "Zadania" });
+    expect(tasks.dataset.router).toBe("yes");
+    expect(tasks.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("navigation", { name: "Strony" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Zakupy" })).toBeTruthy();
   });
 });

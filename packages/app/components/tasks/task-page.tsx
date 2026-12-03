@@ -15,7 +15,7 @@ export async function TaskPage() {
   const listId = await openDefaultList(user.id);
   const t = await getAppText();
   return (
-    <AppShell>
+    <AppShell current="tasks">
       <div className="flex flex-col gap-between-groups">
         {/* The default list's name: no screen renames it yet, so it is known without the list. */}
         <h1 className="text-heading font-strong">{t.listName}</h1>

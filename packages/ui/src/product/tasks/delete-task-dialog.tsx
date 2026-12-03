@@ -8,8 +8,12 @@ import type { TaskItem } from "./types";
 export interface DeleteTaskDialogProps {
   /** The task to delete; null keeps the dialog closed. */
   task: TaskItem | null;
-  /** Deletes; resolve `false` (or throw) to keep the dialog open with an error. */
-  onConfirm: (task: TaskItem) => Promise<boolean>;
+  /**
+   * Deletes, with the ids of the purchases the dialog names (spec E04). Resolve `true` to close;
+   * a string keeps the dialog open with that message (the purchases changed meanwhile); `false`
+   * (or a throw) with the generic error.
+   */
+  onConfirm: (task: TaskItem, purchaseIds: string[]) => Promise<boolean | string>;
   /** The dialog closed; `deleted` says whether the task is gone. */
   onClose: (deleted: boolean) => void;
   /** Where focus goes on close (ConfirmDialog); the list moves it to the row's "…" or the list. */
@@ -19,7 +23,8 @@ export interface DeleteTaskDialogProps {
 
 /**
  * Asks before a task and its subtasks are deleted for good, naming both (spec E01, Delete; there
- * is no undo). The dialog stays open while deleting and shows a failure inside.
+ * is no undo), and the unbought purchases that go with them (spec E04). The dialog stays open
+ * while deleting and shows a failure inside.
  */
 export function DeleteTaskDialog({
   task,
@@ -39,17 +44,19 @@ export function DeleteTaskDialog({
   };
 
   if (task === null) return null;
+  const purchases = task.purchases ?? [];
 
   const confirm = async () => {
     setPending(true);
     setError(undefined);
-    const deleted = await onConfirm(task).catch(() => false);
-    if (deleted) {
+    const ids = purchases.map((purchase) => purchase.id);
+    const result = await onConfirm(task, ids).catch(() => false);
+    if (result === true) {
       close(true);
       return;
     }
     setPending(false);
-    setError(t.deleteError);
+    setError(typeof result === "string" ? result : t.deleteError);
   };
 
   return (
@@ -58,6 +65,11 @@ export function DeleteTaskDialog({
       // Without a trigger the dialog can only ask to close (Cancel or Escape).
       onOpenChange={() => close(false)}
       title={t.deleteTitle(task.title, task.subtasks?.length ?? 0)}
+      description={
+        purchases.length > 0
+          ? t.deletePurchases(purchases.map((purchase) => purchase.title))
+          : undefined
+      }
       confirmLabel={t.deleteConfirm}
       pendingLabel={t.deleting}
       cancelLabel={t.cancel}

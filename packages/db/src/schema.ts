@@ -123,11 +123,26 @@ export const shoppingItems = pgTable(
       .notNull()
       .references(() => lists.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    // The task or subtask this is a purchase for (spec E04). A delete of the task drops only the
+    // link: the service deletes its unbought items first, so only bought history stays.
+    taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    // Core reads this as `bought`; `checked_at` orders the bought section (newest first).
     checked: boolean("checked").notNull().default(false),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    // Fractional-indexing key; compare with COLLATE "C".
     position: text("position").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index("shopping_items_list_idx").on(t.listId)],
+  (t) => [
+    index("shopping_items_list_idx").on(t.listId),
+    // A task's pending purchases, and the FK's SET NULL on a task delete.
+    index("shopping_items_task_idx")
+      .on(t.taskId)
+      .where(sql`${t.taskId} IS NOT NULL`),
+    // Two concurrent top-inserts that pick the same key fail instead of colliding silently.
+    unique("shopping_items_list_position_uq").on(t.listId, t.position),
+    check("shopping_items_checked_at_chk", sql`${t.checked} = (${t.checkedAt} IS NOT NULL)`),
+  ],
 );
 
 // Places belong to a user, not a list (spec E02, Q3): only the list owner's can be assigned.

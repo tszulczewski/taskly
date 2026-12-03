@@ -16,7 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getSessionUser = vi.fn();
 vi.mock("@taskly/core/server", () => ({ getSessionUser }));
 
-const { apiHandler, readJson, requireUser } = await import("./api");
+const { apiHandler, readJson, readOptionalJson, requireUser } = await import("./api");
 
 const post = (headers: Record<string, string> = {}) =>
   new Request("http://x/api", { method: "POST", headers });
@@ -95,6 +95,8 @@ const task: TaskView = {
   important: false,
   urgent: false,
   places: [],
+  pendingPurchases: [],
+  requiresPurchase: false,
   position: "a0",
   id: ID,
   title: SECRET,
@@ -113,6 +115,8 @@ const parent: TaskView = {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       id: SUB_ID,
       title: "Plaster",
@@ -124,6 +128,8 @@ const parent: TaskView = {
       important: false,
       urgent: false,
       places: [],
+      pendingPurchases: [],
+      requiresPurchase: false,
       position: "a0",
       id: "9c8d6f1c-2d3e-4b5a-8e9f-0a1b2c3d4e5f",
       title: "Paint",
@@ -306,5 +312,20 @@ describe("readJson", () => {
       error: { code: "validation_error", message: "Invalid JSON body" },
     });
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("readOptionalJson", () => {
+  const withBody = (body?: string) => new Request("http://x/api", { method: "DELETE", body });
+
+  it("reads no body as undefined and a sent one as JSON", async () => {
+    expect(await readOptionalJson(withBody())).toBeUndefined();
+    expect(await readOptionalJson(withBody(""))).toBeUndefined();
+    expect(await readOptionalJson(withBody('{"purchaseIds":[]}'))).toEqual({ purchaseIds: [] });
+  });
+
+  it("turns malformed JSON into a 400 validation error", async () => {
+    const error = await readOptionalJson(withBody("{")).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ValidationError);
   });
 });

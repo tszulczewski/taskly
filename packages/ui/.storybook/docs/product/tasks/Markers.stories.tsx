@@ -135,3 +135,31 @@ export const DoAndDont: Story = {
     />
   ),
 };
+
+/** "To buy": an open row waits for a purchase (spec E04); a screen reader hears the names. */
+export const RequiresPurchase: Story = {
+  args: {
+    important: false,
+    urgent: true,
+    requiresPurchase: true,
+    requiresPurchaseLabel: "Requires purchase: Tile adhesive, Grey grout",
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("To buy")).toBeVisible();
+    await expect(
+      canvas.getByText("Requires purchase: Tile adhesive, Grey grout"),
+    ).toBeInTheDocument();
+  },
+};
+
+export const RequiresPurchasePolish: Story = {
+  args: {
+    important: true,
+    urgent: false,
+    importantText: plTaskText.important,
+    requiresPurchase: true,
+    requiresPurchaseText: plTaskText.requiresPurchase,
+    requiresPurchaseLabel: plTaskText.requiresPurchaseOf(["Klej do płytek"]),
+  },
+};

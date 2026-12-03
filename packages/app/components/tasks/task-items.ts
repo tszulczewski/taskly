@@ -14,6 +14,7 @@ import {
   type TaskView,
   type UpdateTaskInput,
   updateTaskInput,
+  purchasesToSettle,
 } from "@taskly/core";
 import type {
   EstimateField,
@@ -110,6 +111,8 @@ function toSubtaskItem(view: SubtaskView): TaskItem {
     places: view.places.map(toPlace),
     ...amountFields(view.estimate),
     pending: isPendingTaskId(view.id),
+    requiresPurchase: view.requiresPurchase,
+    purchases: purchasesToSettle(view),
   };
 }
 
@@ -120,6 +123,8 @@ export function toTaskItem(view: TaskView): TaskItem {
     // A task with subtasks shows their sum in its edit form, not the amounts (R12). Its fields
     // stay empty, so a sum above the typed-amount cap never fails the form's hidden fields.
     ...(savedSubtasks(view).length > 0 && { amount: "", upTo: "" }),
+    // A task settles its subtasks' purchases too (spec E04).
+    purchases: purchasesToSettle(view),
     unestimatedSubtasks: view.unestimatedSubtasks,
     subtasks: view.subtasks.map(toSubtaskItem),
   };

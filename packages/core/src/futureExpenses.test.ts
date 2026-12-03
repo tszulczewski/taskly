@@ -20,6 +20,8 @@ function subtask(estimate: Estimate | null, completed = false, title = "Subtask"
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
   };
 }
@@ -46,6 +48,8 @@ function task(
     important: false,
     urgent: false,
     places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
     position: "a0",
     unestimatedSubtasks,
     subtasks,

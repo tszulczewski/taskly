@@ -14,7 +14,8 @@ describe("queryKeys", () => {
       "completion",
     ]);
     expect(queryKeys.places()).toEqual(["places"]);
-    expect(queryKeys.shopping("l1")).toEqual(["lists", "l1", "shopping"]);
+    expect(queryKeys.shopping()).toEqual(["shopping"]);
+    expect(queryKeys.shoppingDelete()).toEqual(["shopping", "delete"]);
     expect(queryKeys.futureExpenses("l1")).toEqual(["lists", "l1", "future-expenses"]);
   });
 });

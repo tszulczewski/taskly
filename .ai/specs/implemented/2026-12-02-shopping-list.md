@@ -1,9 +1,9 @@
 # Shopping list linked to tasks (E04)
 
 - **Date:** 2026-12-02
-- **Status:** draft
+- **Status:** implemented (PR #120, 2026-12-02)
 - **Epic:** #113 (stories #114 E04-S01, #115 E04-S02)
-- **Brief:** [`briefs/2026-12-02-shopping-list.md`](briefs/2026-12-02-shopping-list.md) (om-brainstorm with the owner, 2026-12-02). Its Resolved-unknowns table is binding here.
+- **Brief:** [`briefs/2026-12-02-shopping-list.md`](../briefs/2026-12-02-shopping-list.md) (om-brainstorm with the owner, 2026-12-02). Its Resolved-unknowns table is binding here.
 - **Depends on:** #111 (Polish UI translation), merged in #119. The new screens follow its language setup from the start (UI/UX, Language).
 
 Extends: `.ai/specs/implemented/2026-10-16-tasks-and-subtasks.md` — delete confirmation
@@ -216,7 +216,7 @@ All routes are wrapped in `apiHandler`, use `requireUser`, return the standard e
 - **Delete dialog.** The title is unchanged. A description is added when purchases exist: "Usunie też 2 niekupione zakupy: Klej, Fuga." After 3 names: "…i 2 inne."
 - **Complete dialog.** It opens when the row has open subtasks **or** purchases to settle, as one dialog (AC6). Its description holds the existing subtask sentence when open subtasks exist, the purchase names, and a `RadioGroup` "Co z zakupami?": **Oznacz jako kupione** (default) or **Usuń z listy**. Buttons: **Ukończ** and **Anuluj**. A subtask with purchases gets the same dialog without the subtask sentence. On a 409 `PURCHASES_CHANGED_MESSAGE` the dialog stays open, refetches, shows the new list and the inline error "Zakupy się zmieniły. Sprawdź i potwierdź ponownie."
 
-Proposed mockups (illustrative, not accepted designs): see the PR evidence comment; sources in `assets/shopping-list/`.
+Proposed mockups (illustrative, not accepted designs): see the PR evidence comment; sources in `../assets/shopping-list/`.
 
 ## 📝 Edge Cases & Failure Scenarios
 
@@ -269,6 +269,8 @@ The brief and the owner's answers in #113–#115 already settle scope, the conte
 | A9 | Navigation to the list | Two `Link`s in the top bar (Zadania / Zakupy) | The design system forbids tabs and bottom navigation; AC5 of #114 asks for one tap. |
 | A10 | Live updates (SSE) | Out of scope; refetch on focus and invalidation | `events.ts` is a stub. One user (D02). |
 | A11 | Is the requires-purchase marker interactive? | No; text + `aria-label` with the names | Smallest surface. A jump to the list can follow if asked for. |
+| A12 | Does a task's member see and settle a purchase on another member's shopping list? (PR #120 review) | No. A purchase is shared the way its shopping list is, like a task list: the task view, the marker and a delete or completion include only purchases on lists the user is a member of; the others stay on their list (unlinked after a delete); one the user may only read → 403 | Owner decision, 2026-12-03 ("lista zakupów jest udostępniana tak jak lista zadań"). |
+| A13 | How many unbought purchases may a task tree hold? (PR #120 review) | 500 across the task and its subtasks; an add or an untick beyond → 409, so the confirmation's id list always fits | Owner decision, 2026-12-03. |
 
 None needs human confirmation before merge: each is reversible without a data loss.
 

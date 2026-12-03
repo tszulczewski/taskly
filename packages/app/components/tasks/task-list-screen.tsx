@@ -8,6 +8,7 @@ import {
   type Marker,
   type MovePosition,
   type PlaceOptions,
+  type PurchaseOptions,
   QuickAdd,
   type SubmitResult,
   type TaskEdit,
@@ -19,12 +20,21 @@ import {
   type TaskAdd,
 } from "@taskly/ui";
 import { useLayoutEffect, useRef, useState } from "react";
-import { PLACE_LIMIT, placeNameError, type PlaceView, TASK_COMPLETED_MESSAGE } from "@taskly/core";
+import {
+  addPurchaseInput,
+  PLACE_LIMIT,
+  placeNameError,
+  type PlaceView,
+  PURCHASES_CHANGED_MESSAGE,
+  TASK_COMPLETED_MESSAGE,
+} from "@taskly/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../lib/api-client";
+import { firstFieldErrors } from "../../lib/form-errors";
 import { queryKeys } from "../../lib/query-keys";
 import { translateFieldErrors, translateMessage, translateResult } from "../../lib/text";
 import { useAppText } from "../locale-provider";
+import { itemSubmitError } from "../shopping/shopping-items";
 import {
   addEstimateError,
   hasTask,
@@ -45,7 +55,10 @@ import {
   validateTaskForm,
 } from "./task-items";
 import {
+  type CompleteWithPurchasesVariables,
   useAddEstimate,
+  useAddPurchase,
+  useCompleteWithPurchases,
   useCreateTask,
   useDeleteTask,
   useFutureExpenses,
@@ -65,6 +78,10 @@ interface RowText {
   text: string;
 }
 
+/** A 409 because the purchases to settle changed meanwhile (spec E04). */
+const isPurchasesChanged = (error: unknown) =>
+  error instanceof ApiError && error.status === 409 && error.message === PURCHASES_CHANGED_MESSAGE;
+
 /** A 409 because the task was completed meanwhile (spec E03, Q3). */
 const isTaskCompleted = (error: unknown) =>
   error instanceof ApiError && error.status === 409 && error.message === TASK_COMPLETED_MESSAGE;
@@ -83,6 +100,8 @@ export function TaskListScreen({ listId }: { listId: string }) {
   const createTask = useCreateTask(listId);
   const updateTask = useUpdateTask(listId);
   const deleteTask = useDeleteTask(listId);
+  const completeWithPurchases = useCompleteWithPurchases(listId);
+  const addPurchase = useAddPurchase(listId);
   const saveEstimate = useAddEstimate(listId);
   const [highlightId, setHighlightId] = useState<string>();
   // A task whose edit (or whose new subtask) got 404: once the refetch has removed its row, the
@@ -100,7 +119,11 @@ export function TaskListScreen({ listId }: { listId: string }) {
   // put the row back, and the row says so.
   const changeFailed = (error: unknown, { id, title }: { id: string; title: string }) => {
     if (isNotFound(error)) setGoneId(id);
-    else setRowError({ taskId: id, text: text.changeFailed(title) });
+    // A completion this screen thought had nothing to settle: another device added a purchase. The
+    // refetch shows it, and the next tick asks (spec E04).
+    else if (isPurchasesChanged(error)) {
+      setRowError({ taskId: id, text: translateMessage(locale, PURCHASES_CHANGED_MESSAGE) });
+    } else setRowError({ taskId: id, text: text.changeFailed(title) });
   };
   const setCompleted = useSetCompleted(listId, { onError: changeFailed });
   const toggleMarker = useToggleMarker(listId, { onError: changeFailed });
@@ -255,16 +278,58 @@ export function TaskListScreen({ listId }: { listId: string }) {
 
   // A 404 means the task is already gone (deleted elsewhere, or no access): the dialog closes as
   // after a delete, and the refetch removes the row.
-  const remove = (id: string) => {
+  // A 409 (the purchases changed, spec E04): the settle refetches, the dialog shows the new ones
+  // and says why it is still open.
+  const remove = (id: string, purchaseIds: string[]) => {
     startChange();
-    return deleteTask.mutateAsync(id).then(
+    return deleteTask.mutateAsync({ id, purchaseIds }).then(
       (parent) => {
         const notice = subtaskDeleted(parent, text);
         if (parent !== null && notice !== undefined) setNotice({ taskId: parent.id, text: notice });
         return true;
       },
-      (error: unknown) => isNotFound(error),
+      (error: unknown) => refusalOf(error),
     );
+  };
+
+  /** What a dialog that waited for the server shows: closed (404), the 409's reason, or a failure. */
+  const refusalOf = (error: unknown): boolean | string => {
+    if (isNotFound(error)) return true;
+    if (error instanceof ApiError && error.status === 409) {
+      return translateMessage(locale, error.message);
+    }
+    return false;
+  };
+
+  // Completing a row whose purchases the dialog settles waits for the server (spec E04).
+  const completeSettling = (id: string, purchases: CompleteWithPurchasesVariables["purchases"]) => {
+    startChange();
+    return completeWithPurchases.mutateAsync({ id, purchases }).then(
+      () => true,
+      (error: unknown) => {
+        if (isNotFound(error)) setGoneId(id);
+        return refusalOf(error);
+      },
+    );
+  };
+
+  // "Add purchase" under a row (spec E04): the field keeps its text after a refusal.
+  const purchases: PurchaseOptions = {
+    validate: (title) => {
+      const message = firstFieldErrors(addPurchaseInput, { title }).title;
+      return message === undefined ? undefined : translateMessage(locale, message);
+    },
+    onAdd: async (id, title) => {
+      startChange();
+      try {
+        await addPurchase.mutateAsync({ id, title });
+        return { ok: true };
+      } catch (error) {
+        if (isNotFound(error)) setGoneId(id);
+        return translateResult(locale, itemSubmitError(error, text.addPurchaseFailed));
+      }
+    },
+    text: t.ui.shopping,
   };
 
   // "Add estimate" under future expenses (#47). Any outcome refetches the list and the total; a
@@ -424,6 +489,8 @@ export function TaskListScreen({ listId }: { listId: string }) {
           onAddSubtask={addSubtask}
           onDelete={remove}
           onToggleComplete={toggleComplete}
+          onCompleteWithPurchases={completeSettling}
+          purchases={purchases}
           onToggleMarker={markTask}
           onMove={adding ? undefined : move}
           places={placeOptions}
