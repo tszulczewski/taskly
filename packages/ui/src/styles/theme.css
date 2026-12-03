@@ -44,6 +44,16 @@
   --border-color-action: var(--color-action-primary);
   --border-color-action-hover: var(--color-action-primary-hover);
   --border-color-danger: var(--color-text-danger); /* K3: same value as error text */
+  --border-color-place-1: var(--color-place-1); /* task filter chip, 3:1 on bg-list (spec 2026-12-03) */
+  --border-color-place-2: var(--color-place-2);
+  --border-color-place-3: var(--color-place-3);
+  --border-color-place-4: var(--color-place-4);
+  --border-color-place-5: var(--color-place-5);
+  --border-color-place-6: var(--color-place-6);
+  --border-color-place-7: var(--color-place-7);
+  --border-color-place-8: var(--color-place-8);
+  --border-color-place-9: var(--color-place-9);
+  --border-color-place-10: var(--color-place-10);
   --outline-color-focus: var(--color-focus-ring);
   --accent-color-action: var(--color-action-primary);
 

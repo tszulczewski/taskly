@@ -26,3 +26,17 @@ export const placeDotClass: Record<PlaceColor, string> = {
   9: "bg-place-9",
   10: "bg-place-10",
 };
+
+/** Border classes for the task filter's chips; each colour reaches 3:1 on `bg-list` (WCAG 1.4.11). */
+export const placeBorderClass: Record<PlaceColor, string> = {
+  1: "border-place-1",
+  2: "border-place-2",
+  3: "border-place-3",
+  4: "border-place-4",
+  5: "border-place-5",
+  6: "border-place-6",
+  7: "border-place-7",
+  8: "border-place-8",
+  9: "border-place-9",
+  10: "border-place-10",
+};
