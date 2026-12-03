@@ -61,7 +61,20 @@ The system SHALL create, from a task or subtask the user can edit, a shopping it
 - WHEN the owner adds a purchase to a completed task or subtask
 - THEN the server answers 409 "Task is completed" and nothing is created
 
-Source: .ai/specs/implemented/2026-12-02-shopping-list.md
+### Scenario: Purchase limit
+- WHEN a task and its subtasks already have 500 unbought purchases, and the owner adds one more or unticks a bought one linked to them
+- THEN the server answers 409 "To zadanie ma już 500 zakupów do kupienia." and nothing changes
+
+Source: .ai/specs/implemented/2026-12-02-shopping-list.md; purchase limit: owner decision 2026-12-03 (PR #120 review)
+
+## Requirement: Purchases follow their shopping list
+The system SHALL share a linked purchase the way its shopping list is shared, never through the task: a task's purchases, its "requires purchase" marker and the purchases a delete or a completion settles include only those on shopping lists the user is a member of. A completion leaves the others as they are; a delete leaves them on their list without their link. A purchase the user may only read answers 403 to a delete or a completion that would settle it.
+
+### Scenario: Another member's purchase
+- WHEN Bob, an editor of Ann's project, adds "Klej" to the task "Płytki", and Ann completes or deletes "Płytki"
+- THEN Ann's dialog does not list "Klej", and "Klej" stays unbought on Bob's list (after a delete, without "· Płytki")
+
+Source: owner decision 2026-12-03 (PR #120 review)
 
 ## Requirement: Requires purchase marker
 The system SHALL show "requires purchase" on an open task or subtask that has an unbought linked item, and on an open task when one of its open subtasks has one.

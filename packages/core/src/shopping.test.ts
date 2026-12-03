@@ -7,7 +7,7 @@ import { ZodError } from "zod";
 import { requireRole } from "./access";
 import { ensureShoppingList } from "./lists";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
-import { shoppingItemViewSchema } from "./schemas";
+import { PURCHASE_LIMIT_MESSAGE, shoppingItemViewSchema } from "./schemas";
 import {
   addPurchase,
   addShoppingItem,
@@ -15,13 +15,18 @@ import {
   listShoppingItems,
   updateShoppingItem,
 } from "./shopping";
-import { requireTaskRole, topLevelView } from "./tasks";
+import { requirePurchaseRoom, requireTaskRole, topLevelView } from "./tasks";
 import type { Db } from "./types";
 
 vi.mock("./access", () => ({ requireRole: vi.fn() }));
 const mockedRequireRole = vi.mocked(requireRole);
 vi.mock("./lists", () => ({ ensureShoppingList: vi.fn() }));
-vi.mock("./tasks", () => ({ requireTaskRole: vi.fn(), topLevelView: vi.fn() }));
+vi.mock("./tasks", () => ({
+  requirePurchaseRoom: vi.fn(),
+  requireTaskRole: vi.fn(),
+  topLevelView: vi.fn(),
+}));
+const mockedRequirePurchaseRoom = vi.mocked(requirePurchaseRoom);
 const mockedEnsure = vi.mocked(ensureShoppingList);
 const mockedRequireTaskRole = vi.mocked(requireTaskRole);
 const mockedTopLevelView = vi.mocked(topLevelView);
@@ -57,6 +62,9 @@ function fakeDb(...replies: unknown[]) {
   mockedRequireRole.mockImplementation(async (_tx, _user, _list, action) => {
     log.push(`requireRole ${action}`);
     return "owner";
+  });
+  mockedRequirePurchaseRoom.mockImplementation(async (_tx, topLevelId) => {
+    log.push(`requirePurchaseRoom ${topLevelId}`);
   });
   const db = drizzle({ client: client as unknown as Pool, schema }) as unknown as Db;
   return { db, log };
@@ -251,6 +259,26 @@ describe("updateShoppingItem", () => {
     });
   });
 
+  it("counts an un-ticked linked purchase against its task tree's limit, from a subtask too", async () => {
+    const parent = "44444444-4444-4444-8444-444444444444";
+    const linkedRow = [itemId, "Klej", true, boughtAt, "a0", taskId, "Fugowanie"];
+    const readTask = {
+      sql: 'select "id", "parent_id" from "tasks" where "tasks"."id" = $1',
+      params: [taskId],
+    };
+    const subtask = fakeDb([[listId]], [linkedRow], [[taskId, parent]], [linkedRow.with(2, false)]);
+    await updateShoppingItem(subtask.db, userId, itemId, { bought: false });
+    expect(subtask.log.slice(4, 6)).toEqual([readTask, `requirePurchaseRoom ${parent}`]);
+
+    const task = fakeDb([[listId]], [linkedRow], [[taskId, null]]);
+    mockedRequirePurchaseRoom.mockRejectedValue(new ConflictError(PURCHASE_LIMIT_MESSAGE));
+    await expect(updateShoppingItem(task.db, userId, itemId, { bought: false })).rejects.toEqual(
+      new ConflictError(PURCHASE_LIMIT_MESSAGE),
+    );
+    expect(mockedRequirePurchaseRoom).toHaveBeenLastCalledWith(expect.anything(), taskId);
+    expect(task.log.at(-1)).toBe("rollback");
+  });
+
   it("writes nothing when the item already has the state asked for", async () => {
     const { db, log } = fakeDb([[listId]], [boughtRow.with(0, itemId)]);
     expect(await updateShoppingItem(db, userId, itemId, { bought: true })).toEqual({
@@ -362,6 +390,7 @@ describe("addPurchase (spec E04, Phase 2)", () => {
       "begin",
       "requireTaskRole write",
       "requireRole write",
+      `requirePurchaseRoom ${taskId}`,
       expect.objectContaining({ params: [listId, 1] }),
       { sql: insertSql, params: [listId, "Klej", taskId, "Zz", userId] },
       "commit",
@@ -373,7 +402,8 @@ describe("addPurchase (spec E04, Phase 2)", () => {
     const { db } = fakeDb([], [[itemId, "Klej", false, null, "a0", taskId, "Fugowanie"]]);
     mockedRequireTaskRole.mockResolvedValue(row("todo", parent));
     await addPurchase(db, userId, taskId, { title: "Klej" });
-    expect(mockedTopLevelView).toHaveBeenCalledWith(expect.anything(), parent);
+    expect(mockedTopLevelView).toHaveBeenCalledWith(expect.anything(), userId, parent);
+    expect(mockedRequirePurchaseRoom).toHaveBeenCalledWith(expect.anything(), parent);
   });
 
   it("refuses a completed row with 409 and a blank name before any write", async () => {
@@ -384,6 +414,16 @@ describe("addPurchase (spec E04, Phase 2)", () => {
     );
     expect(log).toEqual(["begin", "rollback"]);
     await expect(addPurchase(db, userId, taskId, { title: " " })).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it("refuses with 409 a task whose tree is at the purchase limit, and inserts nothing", async () => {
+    const { db, log } = fakeDb();
+    mockedRequireTaskRole.mockResolvedValue(row("todo"));
+    mockedRequirePurchaseRoom.mockRejectedValue(new ConflictError(PURCHASE_LIMIT_MESSAGE));
+    await expect(addPurchase(db, userId, taskId, { title: "Klej" })).rejects.toEqual(
+      new ConflictError(PURCHASE_LIMIT_MESSAGE),
+    );
+    expect(log).toEqual(["begin", "requireRole write", "rollback"]);
   });
 
   it("passes a viewer's 403 through and writes nothing", async () => {

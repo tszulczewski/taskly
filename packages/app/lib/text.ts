@@ -5,6 +5,7 @@ import {
   LIST_CHANGED_MESSAGE,
   placeMessages,
   PURCHASES_CHANGED_MESSAGE,
+  PURCHASE_LIMIT_MESSAGE,
   TASK_COMPLETED_MESSAGE,
 } from "@taskly/core";
 import { type FieldErrors, type SubmitResult, uiText, type UiText } from "@taskly/ui";
@@ -183,6 +184,7 @@ const polishMessages = new Map<string, string>([
   [TASK_COMPLETED_MESSAGE, "To zadanie jest już ukończone."],
   [LIST_CHANGED_MESSAGE, "Lista się zmieniła. Spróbuj ponownie."],
   [PURCHASES_CHANGED_MESSAGE, "Zakupy się zmieniły. Sprawdź i potwierdź ponownie."],
+  [PURCHASE_LIMIT_MESSAGE, "To zadanie ma już 500 zakupów do kupienia."],
   ["Each purchase once.", "Każdy zakup tylko raz."],
   ["Please try again", "Spróbuj ponownie."],
   ["Invalid estimate", "Ten szacunek jest nieprawidłowy."],

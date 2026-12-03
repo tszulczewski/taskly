@@ -1,11 +1,18 @@
 import { schema } from "@taskly/db";
-import { inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { createList, ensureDefaultList, ensureShoppingList } from "./lists";
-import { shoppingListViewSchema, taskListResponseSchema } from "./schemas";
+import { positionBetween } from "./position";
+import {
+  PURCHASE_LIMIT,
+  PURCHASE_LIMIT_MESSAGE,
+  PURCHASES_CHANGED_MESSAGE,
+  shoppingListViewSchema,
+  taskListResponseSchema,
+} from "./schemas";
 import {
   addPurchase,
   addShoppingItem,
@@ -13,7 +20,7 @@ import {
   listShoppingItems,
   updateShoppingItem,
 } from "./shopping";
-import { createTask, listTasks, setTaskCompleted } from "./tasks";
+import { createTask, deleteTask, listTasks, requirePurchaseRoom, setTaskCompleted } from "./tasks";
 
 const url = process.env.DATABASE_URL;
 const run = `shop${Date.now()}`;
@@ -112,15 +119,33 @@ describe.skipIf(!url)("shopping service (real PostgreSQL, spec E04)", () => {
   });
 
   describe("purchases linked to tasks (Phase 2)", () => {
+    /**
+     * `n` valid order keys above the list's first item, top first, so a later add on top still
+     * finds a key to go before.
+     */
+    async function topKeys(listId: string, n: number) {
+      const [first] = await db
+        .select({ position: schema.shoppingItems.position })
+        .from(schema.shoppingItems)
+        .where(eq(schema.shoppingItems.listId, listId))
+        .orderBy(sql`${schema.shoppingItems.position} COLLATE "C"`)
+        .limit(1);
+      const keys: string[] = [];
+      let next = first?.position ?? null;
+      for (let i = 0; i < n; i++) keys.unshift((next = positionBetween(null, next)));
+      return keys;
+    }
+
     /** An item on `listId` for `taskId`, written directly: `addPurchase` comes in step 12. */
     async function linked(listId: string, taskId: string, title: string, bought = false) {
+      const [position] = await topKeys(listId, 1);
       const [row] = await db
         .insert(schema.shoppingItems)
         .values({
           listId,
           taskId,
           title,
-          position: `${Date.now()}${Math.random()}`,
+          position: position!,
           checked: bought,
           checkedAt: bought ? new Date() : null,
         })
@@ -164,10 +189,12 @@ describe.skipIf(!url)("shopping service (real PostgreSQL, spec E04)", () => {
       } finally {
         await db.delete(schema.user).where(inArray(schema.user.id, [stranger]));
       }
-      await setTaskCompleted(db, ids.ann, task.id, {
-        completed: true,
-        purchases: { action: "bought", ids: [item.id] },
-      });
+      // Bob's purchase is on Bob's shopping list, which Ann is no member of: she completes the task
+      // with nothing to settle, and the purchase stays on Bob's list, unbought.
+      await setTaskCompleted(db, ids.ann, task.id, { completed: true });
+      expect((await listShoppingItems(db, ids.bob, bobList)).open.map((i) => i.id)).toContain(
+        item.id,
+      );
       await expect(addPurchase(db, ids.ann, task.id, { title: "x" })).rejects.toEqual(
         new ConflictError("Task is completed"),
       );
@@ -187,6 +214,168 @@ describe.skipIf(!url)("shopping service (real PostgreSQL, spec E04)", () => {
       // Vi reads Ann's shopping list but is no member of the task's list.
       const forVi = await listShoppingItems(db, ids.vi, annList);
       expect(forVi.open.find((item) => item.id === itemId)?.link).toBeNull();
+    });
+
+    it("a purchase is seen and settled only through its shopping list, never through the task", async () => {
+      // A shared project: Ann owns it, Bob and Vi edit it. Vi only reads Ann's shopping list.
+      const { id: shared } = await createList(db, ids.ann, { name: "Shared purchases" });
+      await db.insert(schema.listMembers).values([
+        { listId: shared, userId: ids.bob, role: "editor" },
+        { listId: shared, userId: ids.vi, role: "editor" },
+      ]);
+      const bobList = await ensureShoppingList(db, ids.bob);
+      const open = async (userId: string, listId: string) =>
+        (await listShoppingItems(db, userId, listId)).open.map((i) => i.id);
+      const pendingFor = async (userId: string, taskId: string) =>
+        taskListResponseSchema
+          .parse(await listTasks(db, userId, shared))
+          .find((task) => task.id === taskId)!;
+      try {
+        const tiles = await createTask(db, ids.ann, shared, { title: "Płytki" });
+        const { item: bobs } = await addPurchase(db, ids.bob, tiles.id, { title: "Klej" });
+        const { item: anns } = await addPurchase(db, ids.ann, tiles.id, { title: "Fuga" });
+
+        // Read: each member sees only the purchases on a shopping list they are a member of.
+        expect(await pendingFor(ids.ann, tiles.id)).toMatchObject({
+          pendingPurchases: [{ id: anns.id }],
+          requiresPurchase: true,
+        });
+        expect(await pendingFor(ids.bob, tiles.id)).toMatchObject({
+          pendingPurchases: [{ id: bobs.id }],
+        });
+
+        // Completion: Bob's purchase cannot be confirmed by Ann, and is left alone.
+        await expect(
+          setTaskCompleted(db, ids.ann, tiles.id, {
+            completed: true,
+            purchases: { action: "bought", ids: [anns.id, bobs.id] },
+          }),
+        ).rejects.toEqual(new ConflictError(PURCHASES_CHANGED_MESSAGE));
+        await setTaskCompleted(db, ids.ann, tiles.id, {
+          completed: true,
+          purchases: { action: "bought", ids: [anns.id] },
+        });
+        expect(await open(ids.bob, bobList)).toContain(bobs.id);
+        expect(await open(ids.ann, annList)).not.toContain(anns.id);
+
+        // Delete: Ann's purchase goes with the task, Bob's stays on his list without its link.
+        const grout = await createTask(db, ids.ann, shared, { title: "Fugowanie" });
+        const { item: bobs2 } = await addPurchase(db, ids.bob, grout.id, { title: "Silikon" });
+        const { item: anns2 } = await addPurchase(db, ids.ann, grout.id, { title: "Taśma" });
+        await expect(
+          deleteTask(db, ids.ann, grout.id, { purchaseIds: [anns2.id, bobs2.id] }),
+        ).rejects.toEqual(new ConflictError(PURCHASES_CHANGED_MESSAGE));
+        await deleteTask(db, ids.ann, grout.id, { purchaseIds: [anns2.id] });
+        expect(await open(ids.ann, annList)).not.toContain(anns2.id);
+        const kept = (await listShoppingItems(db, ids.bob, bobList)).open.find(
+          (i) => i.id === bobs2.id,
+        );
+        expect(kept).toMatchObject({ bought: false, link: null });
+
+        // A purchase the task's editor can only read (Vi on Ann's shopping list): 403, nothing
+        // changes, for both a completion and a delete.
+        const sealing = await createTask(db, ids.ann, shared, { title: "Silikonowanie" });
+        const { item: readOnly } = await addPurchase(db, ids.ann, sealing.id, { title: "Silikon" });
+        expect(await pendingFor(ids.vi, sealing.id)).toMatchObject({
+          pendingPurchases: [{ id: readOnly.id }],
+        });
+        await expect(
+          setTaskCompleted(db, ids.vi, sealing.id, {
+            completed: true,
+            purchases: { action: "removed", ids: [readOnly.id] },
+          }),
+        ).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(
+          deleteTask(db, ids.vi, sealing.id, { purchaseIds: [readOnly.id] }),
+        ).rejects.toBeInstanceOf(ForbiddenError);
+        expect(await open(ids.ann, annList)).toContain(readOnly.id);
+        expect(await pendingFor(ids.ann, sealing.id)).toMatchObject({ completed: false });
+      } finally {
+        await db.delete(schema.lists).where(inArray(schema.lists.id, [shared]));
+      }
+    });
+
+    it("caps a task tree at the purchase limit, so its delete and completion always fit", async () => {
+      const projectList = await ensureDefaultList(db, ids.ann);
+      const bathroom = await createTask(db, ids.ann, projectList, { title: "Limit" });
+      const grout = await createTask(db, ids.ann, projectList, {
+        title: "Limit grout",
+        parentId: bathroom.id,
+      });
+      const subtaskId = grout.subtasks[0]!.id;
+      // One short of the limit, spread over the task and its subtask, written directly.
+      const keys = await topKeys(annList, PURCHASE_LIMIT - 1);
+      await db.insert(schema.shoppingItems).values(
+        keys.map((position, i) => ({
+          listId: annList,
+          taskId: i % 2 === 0 ? bathroom.id : subtaskId,
+          title: `p${i}`,
+          position,
+        })),
+      );
+      const full = new ConflictError(PURCHASE_LIMIT_MESSAGE);
+      // A concurrent add at 499: one transaction takes the 500th place and stays open; an add to
+      // the subtask meanwhile waits for it, then finds the tree full. The held item goes to the
+      // bottom of the list, so the add's top key never waits on it: only the tree lock can.
+      const [bottom] = await db
+        .select({ position: schema.shoppingItems.position })
+        .from(schema.shoppingItems)
+        .where(eq(schema.shoppingItems.listId, annList))
+        .orderBy(sql`${schema.shoppingItems.position} COLLATE "C" desc`)
+        .limit(1);
+      const last = positionBetween(bottom!.position, null);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      let locked!: () => void;
+      const lockTaken = new Promise<void>((resolve) => (locked = resolve));
+      const holder = db.transaction(async (tx) => {
+        await requirePurchaseRoom(tx, bathroom.id);
+        await tx
+          .insert(schema.shoppingItems)
+          .values({ listId: annList, taskId: bathroom.id, title: "a", position: last });
+        locked();
+        await held;
+      });
+      await lockTaken;
+      let settled = false;
+      const second = addPurchase(db, ids.ann, subtaskId, { title: "b" }).finally(() => {
+        settled = true;
+      });
+      second.catch(() => {});
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(settled).toBe(false);
+      } finally {
+        release();
+        await holder;
+      }
+      await expect(second).rejects.toEqual(full);
+      await expect(addPurchase(db, ids.ann, bathroom.id, { title: "c" })).rejects.toEqual(full);
+
+      // Bought, then un-ticked while another took its place: the un-tick is refused.
+      const pending = async () =>
+        taskListResponseSchema
+          .parse(await listTasks(db, ids.ann, projectList))
+          .find((task) => task.id === bathroom.id)!;
+      const first = (await pending()).pendingPurchases[0]!;
+      await updateShoppingItem(db, ids.ann, first.id, { bought: true });
+      await addPurchase(db, ids.ann, bathroom.id, { title: "d" });
+      await expect(updateShoppingItem(db, ids.ann, first.id, { bought: false })).rejects.toEqual(
+        full,
+      );
+
+      // All 500 fit the confirmation: the completion settles every one of them.
+      const view = await pending();
+      const shown = [view, ...view.subtasks].flatMap((row) =>
+        row.pendingPurchases.map((p) => p.id),
+      );
+      expect(shown).toHaveLength(PURCHASE_LIMIT);
+      await setTaskCompleted(db, ids.ann, bathroom.id, {
+        completed: true,
+        purchases: { action: "removed", ids: shown },
+      });
+      expect(await pending()).toMatchObject({ completed: true, pendingPurchases: [] });
+      await db.delete(schema.tasks).where(inArray(schema.tasks.id, [bathroom.id]));
     });
 
     it("shows a row's unbought purchases and the marker on open rows only", async () => {

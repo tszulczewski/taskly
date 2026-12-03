@@ -3,7 +3,7 @@
 The owner completes a task or subtask, asked once when open subtasks or unbought purchases are involved.
 
 ## Requirement: Completion confirmation
-The system SHALL complete a task or subtask at once when it has no open subtasks and no unbought linked purchases. Otherwise it SHALL ask once, in one dialog that names the open subtasks (completed with it, R09) and lists the unbought purchases of the row and its subtasks, with a choice between "Oznacz jako kupione" and "Usuń z listy" applied to all of them, and "Anuluj", which changes nothing.
+The system SHALL complete a task or subtask at once when it has no open subtasks and no unbought linked purchases. Otherwise it SHALL ask once, in one dialog that names the open subtasks (completed with it, R09) and lists the unbought purchases of the row and its subtasks that the user may see (shopping-list: Purchases follow their shopping list), with a choice between "Oznacz jako kupione" and "Usuń z listy" applied to all of them, and "Anuluj", which changes nothing.
 
 ### Scenario: Purchases only
 - WHEN the owner checks "Płytki", which has no subtasks and 1 unbought purchase

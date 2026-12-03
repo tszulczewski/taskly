@@ -100,12 +100,21 @@ export const updateTaskInput = taskFields
 export type UpdateTaskInput = z.infer<typeof updateTaskInput>;
 
 /**
+ * The most unbought purchases a task and its subtasks may hold together. Adding a purchase or
+ * un-ticking one stops there, so the confirmation of a delete or a completion always fits.
+ */
+export const PURCHASE_LIMIT = 500;
+
+/** The 409 for a purchase that would take a task and its subtasks past `PURCHASE_LIMIT`. */
+export const PURCHASE_LIMIT_MESSAGE = `This task already has ${PURCHASE_LIMIT} purchases to buy.`;
+
+/**
  * The unbought purchases a delete or a completion settles: the ids the dialog showed (spec E04,
  * A4). The server compares them with the ones it holds; absent means none.
  */
 const purchaseIds = z
   .array(z.uuid())
-  .max(500)
+  .max(PURCHASE_LIMIT)
   .refine((ids) => new Set(ids).size === ids.length, "Each purchase once.");
 
 /**

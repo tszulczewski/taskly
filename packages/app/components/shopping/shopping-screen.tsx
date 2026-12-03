@@ -3,6 +3,7 @@
 import { shoppingItemInput } from "@taskly/core";
 import { ShoppingList, type ShoppingRowItem, type SubmitResult } from "@taskly/ui";
 import { useLayoutEffect, useState } from "react";
+import { ApiError } from "../../lib/api-client";
 import { firstFieldErrors } from "../../lib/form-errors";
 import { translateMessage, translateResult } from "../../lib/text";
 import { useAppText } from "../locale-provider";
@@ -35,7 +36,13 @@ export function ShoppingScreen() {
   // A 404: deleted elsewhere, and the hook has dropped the row. Otherwise it went back.
   const tick = useTickShoppingItem({
     onError: (error, { item }) => {
-      if (!isNotFound(error)) setRowError({ id: item.id, text: text.saveFailed });
+      if (isNotFound(error)) return;
+      // A 409 says why (an un-tick past a task's purchase limit); anything else is a plain failure.
+      const conflict = error instanceof ApiError && error.status === 409;
+      setRowError({
+        id: item.id,
+        text: conflict ? translateMessage(locale, error.message) : text.saveFailed,
+      });
     },
   });
   const remove = useDeleteShoppingItem({

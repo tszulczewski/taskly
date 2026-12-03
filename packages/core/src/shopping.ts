@@ -15,10 +15,10 @@ import {
   type ShoppingListView,
   TASK_COMPLETED_MESSAGE,
 } from "./schemas";
-import { requireTaskRole, topLevelView } from "./tasks";
+import { requirePurchaseRoom, requireTaskRole, topLevelView } from "./tasks";
 import type { Db, Tx } from "./types";
 
-const { shoppingItems } = schema;
+const { shoppingItems, tasks } = schema;
 const uuid = z.uuid();
 
 /**
@@ -175,7 +175,8 @@ async function insertOnTop(
  * marker. Lock order: the task's membership, then the row `FOR UPDATE` (`requireTaskRole`), then the
  * shopping list's membership. A completed row → 409 (A8). A completion or delete racing this either
  * waits for it, and then sees the item (its set no longer matches: 409), or wins, and this finds the
- * row completed (409) or gone (404). The add never locks the parent, so no cycle.
+ * row completed (409) or gone (404). The add never locks the parent, so no cycle. A tree already
+ * holding `PURCHASE_LIMIT` unbought purchases → 409 (`requirePurchaseRoom`).
  */
 export async function addPurchase(
   db: Db,
@@ -189,14 +190,17 @@ export async function addPurchase(
     const task = await requireTaskRole(tx, userId, taskId, "write");
     if (task.status === "done") throw new ConflictError(TASK_COMPLETED_MESSAGE);
     await requireRole(tx, userId, listId, "write");
+    const topLevelId = task.parentId ?? task.id;
+    await requirePurchaseRoom(tx, topLevelId);
     const item = await insertOnTop(tx, userId, { listId, title, taskId: task.id });
-    return { item, task: await topLevelView(tx, task.parentId ?? task.id) };
+    return { item, task: await topLevelView(tx, userId, topLevelId) };
   });
 }
 
 /**
  * Changes an item's text and/or marks it bought or open again. The position is never written, so
  * an undo puts the item back where it was. Marking it in the state it already has keeps its time.
+ * Un-ticking a linked purchase counts against its task's `PURCHASE_LIMIT` (409 when full).
  */
 export async function updateShoppingItem(
   db: Db,
@@ -210,6 +214,8 @@ export async function updateShoppingItem(
     const changes: Partial<typeof shoppingItems.$inferInsert> = {};
     if (title !== undefined) changes.title = title;
     if (bought !== undefined && bought !== item.checked) {
+      if (!bought && item.taskId !== null)
+        await requirePurchaseRoom(tx, await topLevelOf(tx, item.taskId));
       changes.checked = bought;
       changes.checkedAt = bought ? new Date() : null;
     }
@@ -221,6 +227,16 @@ export async function updateShoppingItem(
       .returning(itemColumns(userId));
     return itemView(row!);
   });
+}
+
+/** The top-level task of a task or subtask that a linked item still points to. */
+async function topLevelOf(tx: Tx, taskId: string): Promise<string> {
+  // Unlocked: parent_id never changes, and the item's FK holds the row while the item is locked.
+  const [row] = await tx
+    .select({ id: tasks.id, parentId: tasks.parentId })
+    .from(tasks)
+    .where(eq(tasks.id, taskId));
+  return row!.parentId ?? row!.id;
 }
 
 /** Deletes an item, with no confirmation (spec E04). */

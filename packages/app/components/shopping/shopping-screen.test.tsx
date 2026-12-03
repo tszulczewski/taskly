@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ShoppingItemView } from "@taskly/core";
+import { PURCHASE_LIMIT_MESSAGE, type ShoppingItemView } from "@taskly/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Activity } from "react";
@@ -274,6 +274,18 @@ describe("ShoppingScreen", () => {
       "Nie udało się zapisać.",
     );
     expect(box("Klej").getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("a refused un-tick past the task's purchase limit says why in the row, in Polish", async () => {
+    handlers.set(`PATCH ${itemUrl(tasma.id)}`, () => fail(409, "conflict", PURCHASE_LIMIT_MESSAGE));
+    await renderScreen("pl");
+    fireEvent.click(screen.getByRole("button", { name: "Kupione (1)" }));
+    fireEvent.click(box("Taśma"));
+    expect(await screen.findByRole("alert")).toHaveProperty(
+      "textContent",
+      "To zadanie ma już 500 zakupów do kupienia.",
+    );
+    expect(box("Taśma").getAttribute("aria-checked")).toBe("true");
   });
 
   it("a tick of an item deleted elsewhere drops its row, with no message", async () => {

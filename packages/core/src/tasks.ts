@@ -14,9 +14,9 @@ import {
 } from "drizzle-orm";
 import { z } from "zod";
 import { requireRole } from "./access";
-import type { Action } from "./authorization";
+import { type Action, can } from "./authorization";
 import { rollUpEstimate } from "./estimate";
-import { ConflictError, NotFoundError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError } from "./errors";
 import { movePosition } from "./move";
 import type { PlaceView } from "./place-rules";
 import { placeColumns, placeOrder } from "./places";
@@ -30,6 +30,8 @@ import {
   type Estimate,
   LIST_CHANGED_MESSAGE,
   moveTaskInput,
+  PURCHASE_LIMIT,
+  PURCHASE_LIMIT_MESSAGE,
   TASK_COMPLETED_MESSAGE,
   type SubtaskView,
   type TaskView,
@@ -219,12 +221,29 @@ async function readPlaces(tx: Tx, which: ReturnType<typeof eq>): Promise<PlacesO
   return placesOf;
 }
 
-/** The unbought purchases linked to the tasks `which` selects (one query, oldest first), by task id. */
-async function readPurchases(tx: Tx, which: ReturnType<typeof eq>): Promise<PurchasesOf> {
+/**
+ * A shopping item's list membership for `userId`: an item is shared the way a task list is, so a
+ * linked purchase is seen and settled only through its own list, never through the task (owner
+ * decision 2026-12-03). An inner join, so the query has two tables and drizzle qualifies every
+ * column (a one-table query would not, see `.ai/lessons.md` 2026-12-02).
+ */
+const itemMembership = (userId: string) =>
+  and(eq(listMembers.listId, shoppingItems.listId), eq(listMembers.userId, userId));
+
+/**
+ * The unbought purchases linked to the tasks `which` selects that `userId` may see (one query,
+ * oldest first), by task id.
+ */
+async function readPurchases(
+  tx: Tx,
+  userId: string,
+  which: ReturnType<typeof eq>,
+): Promise<PurchasesOf> {
   const rows = await tx
     .select({ taskId: shoppingItems.taskId, id: shoppingItems.id, title: shoppingItems.title })
     .from(shoppingItems)
     .innerJoin(tasks, eq(tasks.id, shoppingItems.taskId))
+    .innerJoin(listMembers, itemMembership(userId))
     .where(and(which, eq(shoppingItems.checked, false)))
     .orderBy(asc(shoppingItems.createdAt), asc(shoppingItems.id));
   const purchasesOf = new Map<string, Purchase[]>();
@@ -236,16 +255,19 @@ async function readPurchases(tx: Tx, which: ReturnType<typeof eq>): Promise<Purc
   return purchasesOf;
 }
 
-/** The places and pending purchases of the tasks `which` selects. */
-async function readExtras(tx: Tx, which: ReturnType<typeof eq>): Promise<Extras> {
-  return { placesOf: await readPlaces(tx, which), purchasesOf: await readPurchases(tx, which) };
+/** The places and the pending purchases `userId` may see of the tasks `which` selects. */
+async function readExtras(tx: Tx, userId: string, which: ReturnType<typeof eq>): Promise<Extras> {
+  return {
+    placesOf: await readPlaces(tx, which),
+    purchasesOf: await readPurchases(tx, userId, which),
+  };
 }
 
 /**
  * The `TaskView` of a top-level task: its row and its subtasks in list order (open first, then
- * completed, each in plan order), with their places.
+ * completed, each in plan order), with their places and the pending purchases `userId` may see.
  */
-export async function topLevelView(tx: Tx, topLevelId: string): Promise<TaskView> {
+export async function topLevelView(tx: Tx, userId: string, topLevelId: string): Promise<TaskView> {
   const holds = or(eq(tasks.id, topLevelId), eq(tasks.parentId, topLevelId))!;
   const rows = await tx
     .select(viewColumns)
@@ -256,7 +278,7 @@ export async function topLevelView(tx: Tx, topLevelId: string): Promise<TaskView
   return taskView(
     rows.find((row) => row.id === topLevelId)!,
     subtasks,
-    await readExtras(tx, holds),
+    await readExtras(tx, userId, holds),
   );
 }
 
@@ -272,7 +294,7 @@ export async function listTasks(db: Db, userId: string, listId: string): Promise
       .from(tasks)
       .where(eq(tasks.listId, listId))
       .orderBy(doneLast, byPosition, asc(tasks.id));
-    const extras = await readExtras(tx, eq(tasks.listId, listId));
+    const extras = await readExtras(tx, userId, eq(tasks.listId, listId));
     const subtasksOf = new Map<string, ViewRow[]>();
     for (const row of rows) {
       if (row.parentId === null) continue;
@@ -380,8 +402,8 @@ export async function createTask(
     if (placeIds.length > 0) {
       await tx.insert(taskPlaces).values(placeIds.map((placeId) => ({ taskId: row!.id, placeId })));
     }
-    if (parentId !== null) return topLevelView(tx, parentId);
-    return placeIds.length === 0 ? taskView(row!, [], noExtras) : topLevelView(tx, row!.id);
+    if (parentId !== null) return topLevelView(tx, userId, parentId);
+    return placeIds.length === 0 ? taskView(row!, [], noExtras) : topLevelView(tx, userId, row!.id);
   });
 }
 
@@ -415,20 +437,24 @@ export async function updateTask(
       throw new ConflictError("A task with subtasks takes its estimate from them");
     }
     await tx.update(tasks).set(changes).where(eq(tasks.id, task.id));
-    return topLevelView(tx, task.parentId ?? task.id);
+    return topLevelView(tx, userId, task.parentId ?? task.id);
   });
 }
 
 /**
  * Locks the row's subtasks `FOR UPDATE`, in id order (the row itself is locked already), then the
- * unbought purchases of the row and its subtasks, also in id order, and checks they are exactly
- * the ones the dialog showed (spec E04, A4). The chain extends `requireTaskRole`'s: membership →
- * (list, for a completion) → row → subtasks → purchases. A purchase added to a subtask meanwhile either committed
- * before (so it is here, and the set differs: 409) or waits for this transaction and then finds
- * the subtask completed or gone. Returns the purchase ids.
+ * unbought purchases of the row and its subtasks that `userId` may see, also in id order, and checks
+ * they are exactly the ones the dialog showed (spec E04, A4). Purchases on a shopping list the user
+ * is no member of are not theirs to settle: a completion leaves them as they are, a delete only
+ * drops their link (`ON DELETE SET NULL`). One the user may only read → 403. The chain extends
+ * `requireTaskRole`'s: membership → (list, for a completion) → row → subtasks → purchases. A
+ * purchase added to a subtask meanwhile either committed before (so it is here, and the set
+ * differs: 409) or waits for this transaction and then finds the subtask completed or gone.
+ * Returns the purchase ids.
  */
 async function settlePurchases(
   tx: Tx,
+  userId: string,
   task: typeof tasks.$inferSelect,
   shown: readonly string[],
 ): Promise<string[]> {
@@ -444,8 +470,9 @@ async function settlePurchases(
         ).map(({ id }) => id)
       : [];
   const pending = await tx
-    .select({ id: shoppingItems.id })
+    .select({ id: shoppingItems.id, role: listMembers.role })
     .from(shoppingItems)
+    .innerJoin(listMembers, itemMembership(userId))
     .where(
       and(
         inArray(shoppingItems.taskId, [task.id, ...subtaskIds]),
@@ -453,13 +480,42 @@ async function settlePurchases(
       ),
     )
     .orderBy(asc(shoppingItems.id))
-    .for("update");
+    .for("update", { of: shoppingItems });
   const ids = pending.map(({ id }) => id);
   const expected = new Set(shown);
   if (ids.length !== expected.size || ids.some((id) => !expected.has(id))) {
     throw new ConflictError(PURCHASES_CHANGED_MESSAGE);
   }
+  if (pending.some(({ role }) => !can(role, "write"))) throw new ForbiddenError();
   return ids;
+}
+
+/** Namespace of the per-tree purchase lock (`pg_advisory_xact_lock(namespace, key)`). */
+const PURCHASE_LOCK_NAMESPACE = 4;
+
+/**
+ * Refuses a new unbought purchase (an add or an un-tick) on the tree of top-level task
+ * `topLevelId` once that tree holds `PURCHASE_LIMIT` of them on any list, so the ids a delete or a
+ * completion confirms always fit their schema. The count runs under a transaction-level advisory
+ * lock per tree, so two concurrent adds cannot both see room for one. No row lock: an add holds
+ * its target row, and taking the parent's here would deadlock against a completion, which holds
+ * the parent and waits for the subtask. Nothing else takes this lock, so no cycle.
+ */
+export async function requirePurchaseRoom(tx: Tx, topLevelId: string): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(${PURCHASE_LOCK_NAMESPACE}, hashtext(${topLevelId}))`,
+  );
+  const [row] = await tx
+    .select({ pending: sql<number>`count(*)::int` })
+    .from(shoppingItems)
+    .innerJoin(tasks, eq(tasks.id, shoppingItems.taskId))
+    .where(
+      and(
+        or(eq(tasks.id, topLevelId), eq(tasks.parentId, topLevelId)),
+        eq(shoppingItems.checked, false),
+      ),
+    );
+  if (row!.pending >= PURCHASE_LIMIT) throw new ConflictError(PURCHASE_LIMIT_MESSAGE);
 }
 
 /** The row and, for a task, its subtasks (R09). Positions are not touched. */
@@ -514,7 +570,7 @@ export async function setTaskCompleted(
     // A row already in that state is not written: a retry changes nothing, purchases included.
     if (task.status !== (completed ? "done" : "todo")) {
       if (completed) {
-        const ids = await settlePurchases(tx, task, purchases?.ids ?? []);
+        const ids = await settlePurchases(tx, userId, task, purchases?.ids ?? []);
         if (ids.length > 0 && purchases!.action === "bought") {
           await tx
             .update(shoppingItems)
@@ -529,7 +585,7 @@ export async function setTaskCompleted(
         await reopen(tx, task);
       }
     }
-    return topLevelView(tx, task.parentId ?? task.id);
+    return topLevelView(tx, userId, task.parentId ?? task.id);
   });
 }
 
@@ -565,7 +621,7 @@ export async function setTaskPlace(
         .delete(taskPlaces)
         .where(and(eq(taskPlaces.taskId, task.id), eq(taskPlaces.placeId, placeId)));
     }
-    return topLevelView(tx, task.parentId ?? task.id);
+    return topLevelView(tx, userId, task.parentId ?? task.id);
   });
 }
 
@@ -607,14 +663,15 @@ export async function moveTask(
     if (outcome.kind === "move") {
       await tx.update(tasks).set({ position: outcome.position }).where(eq(tasks.id, task.id));
     }
-    return topLevelView(tx, task.parentId ?? task.id);
+    return topLevelView(tx, userId, task.parentId ?? task.id);
   });
 }
 
 /**
  * Deletes the task; its subtasks go with it through the parent FK's cascade, and so do the unbought
- * purchases of both, which must be the ones the dialog showed (spec E04; else 409). Bought ones
- * stay on the list without their link (`ON DELETE SET NULL`, A2). Returns null for a top-level task
+ * purchases of both that the user may see, which must be the ones the dialog showed (spec E04; else
+ * 409). Bought ones, and those on a shopping list the user is no member of, stay on their list
+ * without their link (`ON DELETE SET NULL`, A2). Returns null for a top-level task
  * and the parent's `TaskView` for a subtask: after the last one, the parent's own figure is its
  * estimate again, with no write to the parent.
  */
@@ -629,9 +686,9 @@ export async function deleteTask(
     // No list lock, as before: the row, then its subtasks, then the purchases is enough to see a
     // concurrent add (it locks its target row first), and a delete must not wait for appends.
     const task = await requireTaskRole(tx, userId, taskId, "write");
-    const ids = await settlePurchases(tx, task, purchaseIds);
+    const ids = await settlePurchases(tx, userId, task, purchaseIds);
     if (ids.length > 0) await tx.delete(shoppingItems).where(inArray(shoppingItems.id, ids));
     await tx.delete(tasks).where(eq(tasks.id, task.id));
-    return task.parentId === null ? null : topLevelView(tx, task.parentId);
+    return task.parentId === null ? null : topLevelView(tx, userId, task.parentId);
   });
 }

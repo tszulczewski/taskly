@@ -269,6 +269,8 @@ The brief and the owner's answers in #113–#115 already settle scope, the conte
 | A9 | Navigation to the list | Two `Link`s in the top bar (Zadania / Zakupy) | The design system forbids tabs and bottom navigation; AC5 of #114 asks for one tap. |
 | A10 | Live updates (SSE) | Out of scope; refetch on focus and invalidation | `events.ts` is a stub. One user (D02). |
 | A11 | Is the requires-purchase marker interactive? | No; text + `aria-label` with the names | Smallest surface. A jump to the list can follow if asked for. |
+| A12 | Does a task's member see and settle a purchase on another member's shopping list? (PR #120 review) | No. A purchase is shared the way its shopping list is, like a task list: the task view, the marker and a delete or completion include only purchases on lists the user is a member of; the others stay on their list (unlinked after a delete); one the user may only read → 403 | Owner decision, 2026-12-03 ("lista zakupów jest udostępniana tak jak lista zadań"). |
+| A13 | How many unbought purchases may a task tree hold? (PR #120 review) | 500 across the task and its subtasks; an add or an untick beyond → 409, so the confirmation's id list always fits | Owner decision, 2026-12-03. |
 
 None needs human confirmation before merge: each is reversible without a data loss.
 
