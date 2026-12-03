@@ -8,6 +8,8 @@ import {
   applyMarker,
   applyMove,
   applyPlace,
+  filterTasks,
+  isFiltering,
   hasTask,
   isPlaceNotFound,
   placeSubmitError,
@@ -1136,5 +1138,84 @@ describe("completion replay", () => {
       expect(titleOf([task], task.subtasks[0]!.id)).toBe("Grout");
       expect(() => titleOf([task], crypto.randomUUID())).toThrow("The task is not in the list");
     });
+  });
+});
+
+describe("filterTasks (spec 2026-12-03)", () => {
+  const bathroom = { id: crypto.randomUUID(), name: "Łazienka", color: 3 };
+  const kitchen = { id: crypto.randomUUID(), name: "Kuchnia", color: 4 };
+  const pipes = view("Wymienić rury");
+  const tiles = view("Płytki", { places: [kitchen] });
+  const renovation = view("Remont łazienki", { places: [bathroom], subtasks: [pipes, tiles] });
+  const bathSub = view("Silikon", { places: [bathroom] });
+  const plainSub = view("Fugi");
+  const hall = view("Przedpokój", { subtasks: [bathSub, plainSub] });
+  const sink = view("Zlew i rury", { places: [kitchen] });
+  const views = [renovation, hall, sink];
+  const none = new Set<string>();
+  const titles = (shown: TaskView[]) =>
+    shown.map((task) => [task.title, task.subtasks.map((row) => row.title)]);
+
+  it("returns every row when nothing is selected and the text is blank", () => {
+    const result = filterTasks(views, { placeIds: [], query: "  " }, none);
+    expect(result.views).toEqual(views);
+    expect([result.tasks, result.total]).toEqual([3, 3]);
+  });
+
+  it("shows tasks with any selected place, with all their subtasks (OR)", () => {
+    const result = filterTasks(views, { placeIds: [bathroom.id, kitchen.id], query: "" }, none);
+    expect(titles(result.views)).toEqual([
+      ["Remont łazienki", ["Wymienić rury", "Płytki"]],
+      ["Przedpokój", ["Silikon"]],
+      ["Zlew i rury", []],
+    ]);
+  });
+
+  it("shows a non-matching task with only its matching subtasks", () => {
+    const result = filterTasks(views, { placeIds: [bathroom.id], query: "" }, none);
+    expect(titles(result.views)).toEqual([
+      ["Remont łazienki", ["Wymienić rury", "Płytki"]],
+      ["Przedpokój", ["Silikon"]],
+    ]);
+    expect([result.tasks, result.total]).toEqual([2, 3]);
+    expect(result.ids).toEqual(new Set([renovation.id, pipes.id, tiles.id, hall.id, bathSub.id]));
+  });
+
+  it("matches titles ignoring case and Polish diacritics", () => {
+    const result = filterTasks(views, { placeIds: [], query: " PLYTKI " }, none);
+    expect(titles(result.views)).toEqual([["Remont łazienki", ["Płytki"]]]);
+  });
+
+  it("needs both a place and the text (AND); a subtask counts with its task's places", () => {
+    const result = filterTasks(views, { placeIds: [bathroom.id], query: "rury" }, none);
+    expect(titles(result.views)).toEqual([["Remont łazienki", ["Wymienić rury"]]]);
+    expect(result.tasks).toBe(1);
+  });
+
+  it("shows nothing when nothing matches", () => {
+    const result = filterTasks(views, { placeIds: [], query: "dach" }, none);
+    expect(result.views).toEqual([]);
+    expect(result.ids).toEqual(new Set());
+    expect([result.tasks, result.total]).toEqual([0, 3]);
+  });
+
+  it("keeps rows shown under this filter even when they stop matching", () => {
+    const changed = [{ ...hall, subtasks: [{ ...bathSub, places: [] }, plainSub] }, sink];
+    const result = filterTasks(
+      changed,
+      { placeIds: [bathroom.id], query: "" },
+      new Set([hall.id, bathSub.id, sink.id]),
+    );
+    expect(titles(result.views)).toEqual([
+      ["Przedpokój", ["Silikon"]],
+      ["Zlew i rury", []],
+    ]);
+  });
+
+  it("tells whether a filter is on", () => {
+    expect(isFiltering({ placeIds: [], query: "" })).toBe(false);
+    expect(isFiltering({ placeIds: [], query: "   " })).toBe(false);
+    expect(isFiltering({ placeIds: [], query: "rury" })).toBe(true);
+    expect(isFiltering({ placeIds: [bathroom.id], query: "" })).toBe(true);
   });
 });

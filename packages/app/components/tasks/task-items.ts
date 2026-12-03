@@ -4,6 +4,7 @@ import {
   type Estimate,
   estimateFromAmounts,
   estimateMessages,
+  foldSearchText,
   formatPlnAmount,
   formatPlnRange,
   type FutureExpenses,
@@ -551,4 +552,54 @@ export function titleOf(views: readonly TaskView[], id: string): string {
     if (subtask !== undefined) return subtask.title;
   }
   throw new Error("The task is not in the list");
+}
+
+/** What the task filter asks for (spec 2026-12-03): any of these places, and this text in titles. */
+export interface TaskFilterValue {
+  placeIds: readonly string[];
+  query: string;
+}
+
+export interface FilteredTasks {
+  views: TaskView[];
+  /** Every task and subtask id shown, for the keep rule. */
+  ids: Set<string>;
+  /** Top-level tasks shown and in the whole list, for the status line. */
+  tasks: number;
+  total: number;
+}
+
+export const isFiltering = ({ placeIds, query }: TaskFilterValue) =>
+  placeIds.length > 0 || query.trim() !== "";
+
+/**
+ * The rows the filter shows (spec 2026-12-03, tree rule). A row matches when it has a selected
+ * place (a subtask also through its task's places: subtasks often have none of their own) and
+ * its title contains the text, ignoring case and Polish diacritics. A matching task shows with all
+ * its subtasks; any other task shows only with its matching subtasks. Rows in `keep` (shown under
+ * this filter already, or added since) stay, so nothing vanishes under the user's hands.
+ */
+export function filterTasks(
+  views: readonly TaskView[],
+  filter: TaskFilterValue,
+  keep: ReadonlySet<string>,
+): FilteredTasks {
+  const needle = foldSearchText(filter.query);
+  const hasPlace = (rows: readonly { places: readonly PlaceView[] }[]) =>
+    filter.placeIds.length === 0 ||
+    rows.some((row) => row.places.some((place) => filter.placeIds.includes(place.id)));
+  const matches = (row: SubtaskView, parent?: TaskView) =>
+    hasPlace(parent ? [row, parent] : [row]) && foldSearchText(row.title).includes(needle);
+
+  const shown: TaskView[] = [];
+  for (const task of views) {
+    if (matches(task)) {
+      shown.push(task);
+      continue;
+    }
+    const subtasks = task.subtasks.filter((row) => matches(row, task) || keep.has(row.id));
+    if (subtasks.length > 0 || keep.has(task.id)) shown.push({ ...task, subtasks });
+  }
+  const ids = new Set(shown.flatMap((task) => [task.id, ...task.subtasks.map(({ id }) => id)]));
+  return { views: shown, ids, tasks: shown.length, total: views.length };
 }
