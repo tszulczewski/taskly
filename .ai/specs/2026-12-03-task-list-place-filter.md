@@ -256,4 +256,4 @@ These replace the autonomous defaults of the first version of this spec.
 | Q10 | When does the list narrow? | Live, on every keystroke |
 | Q11 | Case and Polish letters? | Ignored ("lazienka" finds "Łazienka") |
 | Q12 | No places yet? | Only the search field is shown |
-| Q13 | Does a subtask without the place match through its parent? | Yes, for the place condition a subtask counts with its parent's places (author's default, found while drawing the mockup; to confirm) |
+| Q13 | Does a subtask without the place match through its parent? | Yes, for the place condition a subtask counts with its parent's places (found while drawing the mockup; confirmed by the owner) |

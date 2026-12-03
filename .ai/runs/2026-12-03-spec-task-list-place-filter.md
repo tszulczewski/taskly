@@ -47,3 +47,7 @@ None. The agent-browser socket issue is environment-specific (sandbox), not a pr
 - Found while drawing the mockup: with AND, a subtask without its own place ("Wymienić rury" under a Łazienka task) would never match "Łazienka" + "rury". Added Q13: for the place condition a subtask counts with its parent's places. This is an author default, to be confirmed by the owner.
 - `foldSearchText` must map `ł`/`Ł` explicitly, because NFD does not decompose them.
 - Mockups re-rendered (filter block above quick add, search field). `prettier --check` passes.
+
+## Revision 3 (2026-12-03)
+
+- The owner confirmed Q13 (a subtask matches a place through its parent). All questions are now answered.
