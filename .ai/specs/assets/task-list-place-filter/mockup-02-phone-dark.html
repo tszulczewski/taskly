@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mockup (proposal): place filter — telefon, ciemny motyw</title>
+    <style>
+      .light {
+        --page: #f2f4f1;
+        --list: #fff;
+        --div: #d6dcd5;
+        --ctl: #748079;
+        --txt: #17211d;
+        --mut: #55635c;
+        --act: #1e6b5a;
+        --p1: #4f86b8;
+        --p2: #a58024;
+        --p3: #b8674a;
+        --p4: #4b9567;
+        --p5: #8a6bb0;
+      }
+      .dark {
+        --page: #101513;
+        --list: #181f1c;
+        --div: #2e3834;
+        --ctl: #748079;
+        --txt: #e8eeea;
+        --mut: #9caaa3;
+        --act: #4cb59b;
+        --p1: #4f86b8;
+        --p2: #c79a2b;
+        --p3: #b8674a;
+        --p4: #4e9a6b;
+        --p5: #8a6bb0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--txt);
+        font:
+          15px/1.45 "Instrument Sans",
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+      }
+      .note {
+        background: #f6ebd3;
+        color: #17211d;
+        font-size: 12px;
+        padding: 6px 12px;
+        text-align: center;
+      }
+      header {
+        border-bottom: 1px solid var(--div);
+        padding: 10px 16px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        font-weight: 600;
+      }
+      header a {
+        color: var(--act);
+      }
+      header .on {
+        color: var(--txt);
+        text-decoration: none;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 24px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+      }
+      .fx {
+        color: var(--mut);
+      }
+      .fx b {
+        color: var(--txt);
+      }
+      .qa {
+        background: var(--list);
+        border: 1px solid var(--div);
+        border-radius: 12px;
+        padding: 12px;
+        color: var(--mut);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid var(--c);
+        background: var(--list);
+        color: var(--txt);
+        font: inherit;
+      }
+      .chip i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .chip.on {
+        border-width: 2px;
+        font-weight: 600;
+        padding: 0 13px;
+      }
+      .chip svg {
+        width: 16px;
+        height: 16px;
+      }
+      .clear {
+        color: var(--act);
+        font-weight: 600;
+        text-decoration: underline;
+        background: none;
+        border: 0;
+        font: inherit;
+        font-weight: 600;
+        min-height: 44px;
+      }
+      .sl {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin: 12px 0 4px;
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        border: 1px solid var(--ctl);
+        border-radius: 8px;
+        background: var(--list);
+        padding: 0 10px;
+        color: var(--mut);
+      }
+      .search span {
+        flex: 1;
+        color: var(--txt);
+      }
+      .search .x {
+        flex: none;
+        font-size: 18px;
+        color: var(--mut);
+      }
+      .status {
+        color: var(--mut);
+        font-size: 13px;
+        margin-top: 8px;
+      }
+      .list {
+        background: var(--list);
+        border: 1px solid var(--div);
+        border-radius: 12px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px 16px;
+        border-top: 1px solid var(--div);
+      }
+      .row:first-child {
+        border-top: 0;
+      }
+      .row.sub {
+        padding-left: 52px;
+      }
+      .cb {
+        width: 22px;
+        height: 22px;
+        border: 2px solid var(--ctl);
+        border-radius: 6px;
+        flex: none;
+        margin-top: 1px;
+      }
+      .t {
+        flex: 1;
+      }
+      .t b {
+        font-weight: 600;
+      }
+      .meta {
+        font-size: 13px;
+        color: var(--mut);
+        display: flex;
+        gap: 12px;
+        margin-top: 2px;
+      }
+      .meta span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .meta i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--c);
+      }
+      .amt {
+        color: var(--mut);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body class="dark">
+    <div class="note">
+      Makieta poglądowa (propozycja), spec 2026-12-03-task-list-place-filter — nie jest
+      zaakceptowanym projektem
+    </div>
+    <header>Taskly <a class="on" href="#">Zadania</a> <a href="#">Zakupy</a></header>
+    <main>
+      <h1>Remont mieszkania</h1>
+      <div class="fx">Przyszłe wydatki: <b>18 400–24 900 zł</b></div>
+      <div>
+        <div class="chips" role="group" aria-label="Filtruj według miejsc">
+          <button class="chip on" style="--c: var(--p1)" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="m5 12.5 4.5 4.5L19 7.5" /></svg
+            ><i></i>Łazienka
+          </button>
+          <button class="chip" style="--c: var(--p2)" aria-pressed="false"><i></i>Salon</button>
+          <button class="chip" style="--c: var(--p3)" aria-pressed="false"><i></i>Kuchnia</button>
+          <button class="chip" style="--c: var(--p4)" aria-pressed="false"><i></i>Ogródek</button>
+          <button class="chip" style="--c: var(--p5)" aria-pressed="false"><i></i>Sypialnia</button>
+          <button class="clear">Wyczyść filtr</button>
+        </div>
+        <label class="sl">Szukaj w tytułach</label>
+        <div class="search">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="11" cy="11" r="6" />
+            <path d="m20 20-4-4" /></svg
+          ><span style="color: var(--mut)">np. płytki</span>
+        </div>
+        <div class="status" role="status">Pokazane: 2 z 9 zadań. Suma obejmuje całą listę.</div>
+      </div>
+      <div class="qa">Dodaj zadanie…</div>
+
+      <div class="list">
+        <div class="row">
+          <span class="cb"></span>
+          <div class="t">
+            <b>Remont łazienki</b>
+            <div class="meta">
+              <span style="--c: var(--p1)"><i></i>Łazienka</span><span>1 z 3 ukończone</span>
+            </div>
+          </div>
+          <span class="amt">8 200–11 000 zł</span>
+        </div>
+        <div class="row sub">
+          <span class="cb"></span>
+          <div class="t">
+            <b>Skuć stare płytki</b>
+            <div class="meta">
+              <span style="--c: var(--p1)"><i></i>Łazienka</span>
+            </div>
+          </div>
+          <span class="amt">1 200 zł</span>
+        </div>
+        <div class="row sub">
+          <span class="cb"></span>
+          <div class="t"><b>Wymienić rury</b></div>
+          <span class="amt">3 000–3 800 zł</span>
+        </div>
+        <div class="row">
+          <span class="cb"></span>
+          <div class="t">
+            <b>Instalacja elektryczna</b>
+            <div class="meta"><span>1 z 4 ukończone</span></div>
+          </div>
+          <span class="amt">5 000–7 500 zł</span>
+        </div>
+        <div class="row sub">
+          <span class="cb"></span>
+          <div class="t">
+            <b>Gniazdo przy lustrze</b>
+            <div class="meta">
+              <span style="--c: var(--p1)"><i></i>Łazienka</span>
+            </div>
+          </div>
+          <span class="amt">350 zł</span>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
