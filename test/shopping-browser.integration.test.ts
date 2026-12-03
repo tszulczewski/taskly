@@ -61,14 +61,39 @@ describe("the shopping list in the browser (#114, sign-up closed)", () => {
   const topBar = () =>
     browser.evaluate<{ oneRow: boolean; overlap: boolean; overflow: boolean }>(`(() => {
       const bar = document.querySelector('[data-slot="app-header"] > div > div');
-      const boxes = [...bar.querySelectorAll("nav a, [role=radiogroup], button[aria-haspopup=menu]")]
-        .map((e) => e.getBoundingClientRect());
+      const boxes = [...bar.querySelectorAll("p, nav a, [role=radiogroup], button[aria-haspopup=menu]")]
+        .map((e) => e.getBoundingClientRect())
+        .filter((b) => b.width > 0);
       const tops = boxes.map((b) => Math.round(b.top));
       const overlap = boxes.some((a, i) => boxes.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1));
       return {
         oneRow: Math.max(...tops) - Math.min(...tops) < 20 && boxes.every((b) => b.height <= 48),
         overlap,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    })()`);
+
+  /**
+   * Which bar shows the page links, the current one, the targets' smallest height, and whether the
+   * column's end clears the bottom bar once scrolled to the foot (#121).
+   */
+  const pageLinks = () =>
+    browser.evaluate<{
+      shown: string[];
+      current: string[];
+      minHeight: number;
+      clear: boolean;
+    }>(`(() => {
+      const navs = [...document.querySelectorAll("nav[data-placement]")].filter((n) => n.getClientRects().length > 0);
+      const links = navs.flatMap((n) => [...n.querySelectorAll("a")]);
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const bottom = navs.find((n) => n.dataset.placement === "bottom");
+      const last = document.querySelector("main").lastElementChild.getBoundingClientRect();
+      return {
+        shown: navs.map((n) => n.dataset.placement),
+        current: links.filter((a) => a.getAttribute("aria-current") === "page").map((a) => a.textContent),
+        minHeight: Math.min(...links.map((a) => Math.round(a.getBoundingClientRect().height))),
+        clear: !bottom || last.bottom <= bottom.getBoundingClientRect().top,
       };
     })()`);
 
@@ -103,11 +128,18 @@ describe("the shopping list in the browser (#114, sign-up closed)", () => {
       expect(fieldState()).toEqual({ value: "", focused: true });
     }
     await expectShown({ open: ["Wkręty", "Fuga", "Klej"] });
-    // The top bar's links, theme switch and "Sign out" in one row, with no sideways scrolling,
-    // down to 320px (spec E04, UI/UX).
+    // The top bar's name, theme switch and "Sign out" in one row, with no sideways scrolling,
+    // down to 320px (spec E04, UI/UX); the page links in the bottom bar, clear of the list (#121).
     for (const width of [390, 320]) {
       browser.setViewport(width, 844);
       expect(topBar(), `at ${width}px`).toEqual({ oneRow: true, overlap: false, overflow: false });
+      const { minHeight, ...links } = pageLinks();
+      expect(links, `at ${width}px`).toEqual({
+        shown: ["bottom"],
+        current: ["Shopping"],
+        clear: true,
+      });
+      expect(minHeight, `at ${width}px`).toBeGreaterThanOrEqual(44);
     }
     browser.reload();
     await browser.waitForHydrated(FIELD);
@@ -182,8 +214,12 @@ describe("the shopping list in the browser (#114, sign-up closed)", () => {
     }
   });
 
-  it("links the two pages in the top bar", async () => {
+  it("links the two pages in the top bar from 640px", async () => {
     await openShopping("nav");
+    expect(topBar()).toEqual({ oneRow: true, overlap: false, overflow: false });
+    const links = pageLinks();
+    expect([links.shown, links.current]).toEqual([["top"], ["Shopping"]]);
+    expect(links.minHeight).toBeGreaterThanOrEqual(36);
     browser.clickRole("link", "Tasks");
     await browser.waitForPath("/");
     await browser.waitForHydrated('[data-slot="quick-add"] input');

@@ -44,7 +44,8 @@ describe("ShoppingPage", () => {
       const main = screen.getByRole("main");
       expect(within(main).getByRole("heading", { level: 1 }).textContent).toBe(heading);
       expect(main.querySelector('[data-slot="shopping-screen"]')).toBeTruthy();
-      expect(screen.getByRole("link", { name: link }).getAttribute("aria-current")).toBe("page");
+      const links = screen.getAllByRole("link", { name: link });
+      expect(links.map((each) => each.getAttribute("aria-current"))).toEqual(["page", "page"]);
     },
   );
 });

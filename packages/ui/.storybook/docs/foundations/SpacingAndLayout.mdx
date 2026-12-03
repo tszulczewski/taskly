@@ -26,7 +26,7 @@ Spacing follows relations, not pixel values: pick the level that describes how t
 
 ## Layout
 
-One content column, centred, at most `layout-content-max-width` (980px). No fixed sidebar (P01, R01.5). Version 1 has one screen, the task list with the future expenses line on it, so there is no navigation (decision E1). When a second screen arrives, navigation on phones sits at the bottom, with as many items as screens (P07, R02.11); that bar is not designed yet ([What is missing](?path=/docs/design-system-what-is-missing--docs)). The gutter is 16px up to 640px and 24px above (T7); `wide:` is the only breakpoint utility.
+One content column, centred, at most `layout-content-max-width` (980px). No fixed sidebar (P01, R01.5). The signed-in pages, Tasks and Shopping, are linked from the top bar from 640px and from a bottom bar on phones, one item per screen (P07, R02.11, issue 121; [App shell](?path=/docs/product-app-shell-app-shell--docs)). The top bar sticks to the top; on phones the column ends above the bottom bar and the iPhone home indicator. The gutter is 16px up to 640px and 24px above (T7); `wide:` is the only breakpoint utility.
 
 <Unstyled>
   <Story of={Spacing.Widths} />

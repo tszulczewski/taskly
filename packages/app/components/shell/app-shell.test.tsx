@@ -40,11 +40,13 @@ const shell = () => (
 );
 
 describe("page links (spec E04)", () => {
-  it("links both pages through the router and marks the current one", () => {
+  it("links both pages through the router in both bars and marks the current one", () => {
     render(shell());
-    const tasks = screen.getByRole("link", { name: "Tasks" });
-    expect(tasks.getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Shopping" }).getAttribute("href")).toBe("/shopping");
+    // The top bar's links from 640px and the bottom bar's below it (#121); CSS shows one.
+    const tasks = screen.getAllByRole("link", { name: "Tasks" });
+    expect(tasks.map((link) => link.getAttribute("aria-current"))).toEqual(["page", "page"]);
+    const shopping = screen.getAllByRole("link", { name: "Shopping" });
+    expect(shopping.map((link) => link.getAttribute("href"))).toEqual(["/shopping", "/shopping"]);
   });
 });
 
