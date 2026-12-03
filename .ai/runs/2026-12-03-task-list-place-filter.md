@@ -37,10 +37,10 @@ Phases and steps follow the spec's Implementation Plan one-to-one (steps 1–10)
 
 ### Phase 1: TaskFilter component and text folding
 
-- [ ] 1.1 Add foldSearchText to core
-- [ ] 1.2 Add place border tokens and placeBorderClass with a contrast test
-- [ ] 1.3 Build TaskFilter with texts and unit tests
-- [ ] 1.4 Add TaskFilter stories and export it from the barrel
+- [x] 1.1 Add foldSearchText to core — acff1b6
+- [x] 1.2 Add place border tokens and placeBorderClass with a contrast test — b8d0af0
+- [x] 1.3 Build TaskFilter with texts and unit tests — 396e866
+- [x] 1.4 Add TaskFilter stories and export it from the barrel — ea05756
 
 ### Phase 2: Filtering on the task list
 
