@@ -24,7 +24,13 @@ Issue #121 (`om-auto-fix-issue 121`, feature route): below 640 px the page links
 
 ## Verification (commands run and results)
 
-See the PR body for the final gate table; results are recorded there as they ran.
+- `format:check`, `lint`, `check:agents`, `test:env-scripts`, `typecheck`, `build`, `audit`, `check:tokens`, `build-storybook`: pass.
+- `npm test`: 1548/1548, coverage at 100% (the first run failed 3 app tests that expected a single page link; fixed with `getAllByRole`).
+- `npm run test:storybook`: 1000/1000 (axe, both themes).
+- `shopping-browser` + `purchases-browser` integration: 12/12 (needs `XDG_RUNTIME_DIR` set to a writable directory for agent-browser in cezar sessions).
+- Full `test:integration` (local dev database): 351/352. `auth-http` "accepts it after the window" got 429 instead of 200, also when run alone. This diff does not touch auth; `main` CI (d3d2ee9) passes it under Testcontainers. A local A/B on `main` was not possible, because Turbopack refuses symlinked `node_modules`.
+- Manual: screenshots of `/` and `/shopping`, before (main on :3000) and after (this branch, standalone on :3410), dark and light, 390 and 1280 px; checked visually. Throwaway QA users were deleted from the dev database afterwards.
+- Automated review (`om-auto-review-pr`) was skipped because the owner reviews PRs personally (memory). PR #125.
 
 ## Problems / open questions
 
@@ -34,4 +40,4 @@ See the PR body for the final gate table; results are recorded there as they ran
 
 ## Lessons recorded (links into .ai/lessons.md)
 
-- 2026-12-03: `check:tokens` reads `#121` as a colour; and `isolate` on the shell keeps the sticky bars below portalled overlays without giving each overlay a `z-index`.
+- 2026-12-03: `check:tokens` reads `#121` as a colour; agent-browser needs a writable `XDG_RUNTIME_DIR` under cezar; and `isolate` on the shell keeps the sticky bars below portalled overlays without giving each overlay a `z-index`.
