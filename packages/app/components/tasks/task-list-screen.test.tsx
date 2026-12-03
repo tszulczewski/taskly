@@ -1543,6 +1543,12 @@ describe("TaskListScreen reorder (#17)", () => {
     expect(rowOf("Tile the wall")).toBeUndefined();
   });
 
+  it("offers drag handles and move items while nothing is pending (characterizes D25)", async () => {
+    await renderLoaded();
+    expect(handles()).toHaveLength(3);
+    expect(moveItems("Seal the bath")).toEqual(["Move up", "Move down"]);
+  });
+
   it("offers no reordering while a quick add is saving, and again once it is saved (M-3, P1)", async () => {
     const post = gate();
     handlers.set(`POST ${TASKS_URL}`, () => post.promise);
