@@ -60,6 +60,20 @@ export function placeNameKey(name: string): string {
   return name.normalize("NFC").toLowerCase();
 }
 
+/**
+ * A title or search text as the task filter compares it (spec 2026-12-03, Q11): trimmed, NFD with
+ * the combining marks dropped, then lower-case, so "łazienka", "LAZIENKA" and "Łazienka" all fold
+ * to "lazienka". "ł"/"Ł" have no decomposition, so they are mapped to "l" by hand.
+ */
+export function foldSearchText(text: string): string {
+  return text
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[łŁ]/g, "l")
+    .toLowerCase();
+}
+
 /** The colour of a new place when the user has `count` places: 1–10 in turn (AC8). */
 export function nextPlaceColor(count: number): number {
   return (count % PLACE_COLOR_COUNT) + 1;
