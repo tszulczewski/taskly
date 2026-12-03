@@ -44,9 +44,8 @@
   --border-color-action: var(--color-action-primary);
   --border-color-action-hover: var(--color-action-primary-hover);
   --border-color-danger: var(--color-text-danger); /* K3: same value as error text */
-  --border-color-place-1: var(
-    --color-place-1
-  ); /* task filter chip, 3:1 on bg-list (spec 2026-12-03) */
+  /* Task filter chips (decision X2): each place colour reaches 3:1 on bg-list. */
+  --border-color-place-1: var(--color-place-1);
   --border-color-place-2: var(--color-place-2);
   --border-color-place-3: var(--color-place-3);
   --border-color-place-4: var(--color-place-4);
