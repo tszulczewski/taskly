@@ -124,6 +124,8 @@ None.
 - **Reordering paused:** handles and move items disappear, as during a pending add. There is no extra message; the status line explains the filter.
 - **Texts:** in `plTaskText` / `defaultTaskText` (or a `placeFilterText` pair), Polish with the *ty* form (L3).
 
+Proposal mockups (illustrative, not accepted): [`assets/task-list-place-filter/mockup-01-desktop-light.png`](assets/task-list-place-filter/mockup-01-desktop-light.png) (from 640 px, light theme, "Łazienka" selected) and [`assets/task-list-place-filter/mockup-02-phone-dark.png`](assets/task-list-place-filter/mockup-02-phone-dark.png) (390 px, dark theme). Both show a non-matching parent ("Instalacja elektryczna") with only its matching subtask.
+
 Prototype: none accepted. R02 is a reference (`.ai/design/reference.md` R02.3): this spec takes its bordered chip with a dot, per the owner on 2026-12-03, and drops the tinted fill.
 
 ## 📝 Edge Cases & Failure Scenarios
