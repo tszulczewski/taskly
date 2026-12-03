@@ -129,7 +129,15 @@ export {
   type SortableText,
 } from "./product/tasks/sortable";
 export { placeColors, type Place, type PlaceColor } from "./product/places/types";
-export { defaultPlaceText, plPlaceText, type PlaceText } from "./product/places/text";
+export {
+  defaultPlaceText,
+  defaultTaskFilterText,
+  plPlaceText,
+  plTaskFilterText,
+  type PlaceText,
+  type TaskFilterText,
+} from "./product/places/text";
+export { TaskFilter, type TaskFilterProps } from "./product/places/task-filter";
 export { PlaceTag, type PlaceTagProps } from "./product/places/place-tag";
 export { PlaceColorPicker, type PlaceColorPickerProps } from "./product/places/place-color-picker";
 export {

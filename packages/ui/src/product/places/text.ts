@@ -110,3 +110,36 @@ export const plPlaceText: PlaceText = {
   deleteError: "Nie udało się usunąć miejsca. Spróbuj ponownie.",
   unexpectedError: "Coś poszło nie tak. Spróbuj ponownie.",
 };
+
+/** Every string the task filter shows (spec 2026-12-03); the app passes one of the two sets. */
+export interface TaskFilterText {
+  /** The name of the chip group. */
+  places: string;
+  search: string;
+  clearSearch: string;
+  clearFilter: string;
+  /** The status line: `shown` of `total` top-level tasks, and that the total ignores the filter. */
+  shown: (shown: number, total: number) => string;
+  noMatch: string;
+}
+
+export const defaultTaskFilterText: TaskFilterText = {
+  places: "Filter by place",
+  search: "Search titles",
+  clearSearch: "Clear search",
+  clearFilter: "Clear filter",
+  shown: (shown, total) =>
+    `Showing ${shown} of ${total} ${total === 1 ? "task" : "tasks"}. The total covers the whole list.`,
+  noMatch: "No task matches the filter.",
+};
+
+/** Polish with the "ty" form (L3); after "z" the total takes the genitive: "z 1 zadania", "z 5 zadań". */
+export const plTaskFilterText: TaskFilterText = {
+  places: "Filtruj według miejsc",
+  search: "Szukaj w tytułach",
+  clearSearch: "Wyczyść wyszukiwanie",
+  clearFilter: "Wyczyść filtr",
+  shown: (shown, total) =>
+    `Pokazane: ${shown} z ${total} ${total === 1 ? "zadania" : "zadań"}. Suma obejmuje całą listę.`,
+  noMatch: "Żadne zadanie nie pasuje do filtra.",
+};

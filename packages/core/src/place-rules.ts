@@ -66,12 +66,7 @@ export function placeNameKey(name: string): string {
  * to "lazienka". "ł"/"Ł" have no decomposition, so they are mapped to "l" by hand.
  */
 export function foldSearchText(text: string): string {
-  return text
-    .trim()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[łŁ]/g, "l")
-    .toLowerCase();
+  return text.trim().normalize("NFD").replace(/\p{M}/gu, "").replace(/[łŁ]/g, "l").toLowerCase();
 }
 
 /** The colour of a new place when the user has `count` places: 1–10 in turn (AC8). */

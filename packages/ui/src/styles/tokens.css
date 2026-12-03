@@ -103,6 +103,7 @@
   --radius-control: var(--raw-radius-8); /* R02 code; T8 */
   --radius-surface: var(--raw-radius-12); /* R01.1; T8 */
   --border-width: 1px; /* R01.1, R02.1 */
+  --border-width-pressed: 2px; /* task filter chip, pressed (spec 2026-12-03, decision X2) */
 
   --layout-content-max-width: 980px; /* R02 code (list width); P01, R01.5 */
   --layout-text-measure: 65ch; /* F1 (accepted 2026-10-21) */

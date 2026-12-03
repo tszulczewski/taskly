@@ -62,6 +62,18 @@ describe("uiText.pl", () => {
     expect(tasks.subtaskProgressLabel(1, 3)).toBe("Ukończone podzadania: 1 z 3");
   });
 
+  it("says how many tasks the filter shows: z 1 zadania / z 5 zadań", () => {
+    const { taskFilter } = uiText.pl;
+    expect(taskFilter.shown(1, 1)).toBe("Pokazane: 1 z 1 zadania. Suma obejmuje całą listę.");
+    expect(taskFilter.shown(5, 12)).toBe("Pokazane: 5 z 12 zadań. Suma obejmuje całą listę.");
+    expect(uiText.en.taskFilter.shown(1, 1)).toBe(
+      "Showing 1 of 1 task. The total covers the whole list.",
+    );
+    expect(uiText.en.taskFilter.shown(5, 12)).toBe(
+      "Showing 5 of 12 tasks. The total covers the whole list.",
+    );
+  });
+
   it("names the place picker's parts", () => {
     expect(places.placesFor("Sufit")).toBe("Miejsca dla „Sufit”");
     expect(places.editPlace("Łazienka")).toBe("Edytuj Łazienka");

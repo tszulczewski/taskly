@@ -1,5 +1,12 @@
 import { defaultExpensesText, type ExpensesText, plExpensesText } from "./product/expenses/text";
-import { defaultPlaceText, type PlaceText, plPlaceText } from "./product/places/text";
+import {
+  defaultPlaceText,
+  defaultTaskFilterText,
+  type PlaceText,
+  plPlaceText,
+  plTaskFilterText,
+  type TaskFilterText,
+} from "./product/places/text";
 import { type AppHeaderText, defaultAppHeaderText, plAppHeaderText } from "./product/shell/text";
 import {
   defaultSignInFormText,
@@ -26,6 +33,7 @@ export type Locale = "pl" | "en";
 export interface UiText {
   tasks: TaskText;
   places: PlaceText;
+  taskFilter: TaskFilterText;
   shopping: ShoppingText;
   expenses: ExpensesText;
   signIn: SignInFormText;
@@ -38,6 +46,7 @@ export const uiText: Record<Locale, UiText> = {
   pl: {
     tasks: plTaskText,
     places: plPlaceText,
+    taskFilter: plTaskFilterText,
     shopping: plShoppingText,
     expenses: plExpensesText,
     signIn: plSignInFormText,
@@ -48,6 +57,7 @@ export const uiText: Record<Locale, UiText> = {
   en: {
     tasks: defaultTaskText,
     places: defaultPlaceText,
+    taskFilter: defaultTaskFilterText,
     shopping: defaultShoppingText,
     expenses: defaultExpensesText,
     signIn: defaultSignInFormText,

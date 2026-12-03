@@ -45,6 +45,13 @@
   outline-offset: var(--focus-ring-offset-field);
 }
 
+/* A pressed toggle chip draws a thicker border; the negative margin keeps its neighbours and its
+   text where they were, so pressing does not shift the row (task filter, decision X2). */
+@utility border-pressed {
+  border-width: var(--border-width-pressed);
+  margin: calc(var(--border-width) - var(--border-width-pressed));
+}
+
 /* Disabled controls (R02 code, K3). WCAG 1.4.3 exempts inactive components from contrast. */
 @utility opacity-disabled {
   opacity: var(--opacity-disabled);
