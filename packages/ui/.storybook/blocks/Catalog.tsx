@@ -29,6 +29,7 @@ import {
   PasswordInput,
   PlaceColorPicker,
   PlaceTag,
+  TaskFilter,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -323,6 +324,17 @@ const previews: Record<string, ReactNode> = {
     <PlacePickerDemo initialPlaces={predefinedPlaces} initialSelected={["bathroom"]} />
   ),
   "Place color picker": <PlaceColorPreview />,
+  "Task filter": (
+    <TaskFilter
+      places={predefinedPlaces.slice(0, 4)}
+      selected={["bathroom"]}
+      query=""
+      onPlacesChange={nothing}
+      onQueryChange={nothing}
+      onClear={nothing}
+      shown={{ tasks: 3, total: 12 }}
+    />
+  ),
   "Future expenses": (
     <FutureExpenses
       status="ready"
