@@ -93,7 +93,7 @@ export function TaskFilter({
                     "font-base text-body leading-body text-primary outline-none focus-visible:focus-ring",
                     "[&_svg]:size-icon [&_svg]:shrink-0 [&_svg]:stroke-icon",
                     placeBorderClass[place.color],
-                    pressed ? "border-pressed font-strong" : "font-regular",
+                    pressed ? "pressed-frame font-strong" : "font-regular",
                   )}
                 >
                   {pressed ? <Check aria-hidden="true" /> : null}

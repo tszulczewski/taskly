@@ -976,7 +976,7 @@ Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania 
 
 - P4 („lista z filtrami” nie powstaje) zostaje zastąpione tylko dla listy zadań: nowy komponent `TaskFilter` nad szybkim dodawaniem. Inne listy dalej bez filtrów.
 - Chip miejsca w filtrze to przycisk przełączany z ramką 1px w kolorze miejsca (`border-place-1…10`), kropką `size-dot` i nazwą w neutralnym kolorze tekstu. Bez wypełnienia barwą (A02 „pastelowe pigułki”). To rozszerzenie Q3 tylko dla filtra: etykiety miejsc w wierszach zostają kropką z nazwą.
-- Stan wciśnięty: ramka 2px (`border-width-pressed`, utility `border-pressed` z ujemnym marginesem, żeby sąsiedzi się nie przesuwali), ikona `Check` przed kropką i `font-strong`; stan nie opiera się na samym kolorze (WCAG 1.4.1).
+- Stan wciśnięty: ramka 2px (`border-width-pressed`, utility `pressed-frame` z ujemnym marginesem, żeby sąsiedzi się nie przesuwali), ikona `Check` przed kropką i `font-strong`; stan nie opiera się na samym kolorze (WCAG 1.4.1).
 - Każdy kolor miejsca ma co najmniej 3:1 na `bg-list` w obu motywach (WCAG 1.4.11); sprawdza to test jednostkowy na wartościach tokenów. Żaden kolor nie potrzebował wartości `-deep`.
 - Pole wyszukiwania z widoczną etykietą, ikoną lupy i przyciskiem ✕ (z `Tooltip`, N4); „Wyczyść filtr” jako `TextAction`; linia stanu jako uprzejmy region na żywo.
 

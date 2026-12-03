@@ -56,7 +56,7 @@ PR: #124
 ## Steps taken
 
 - Worktree `/var/www/taskly-worktrees/task-list-place-filter` off `origin/main` (d3d2ee9), `npm ci`; draft PR #124 opened after the plan commit.
-- Phase 1: `foldSearchText` (NFD, marks dropped, ł/Ł → l, lower-case, trimmed). All ten place colours already reach ≥3.5:1 on `bg-list` in both themes (dark 3.55–6.46, light 3.62–4.88), so `border-place-N` maps straight to `color-place-N`; no `-deep` switch was needed. The pressed chip's 2px border needed a token (`--border-width-pressed`; `border-2` is not in the theme and `check:tokens` refuses it) and a `border-pressed` utility whose negative margin keeps neighbours from shifting. New POSTEP decision id **X2** (X1 was the last).
+- Phase 1: `foldSearchText` (NFD, marks dropped, ł/Ł → l, lower-case, trimmed). All ten place colours already reach ≥3.5:1 on `bg-list` in both themes (dark 3.55–6.46, light 3.62–4.88), so `border-place-N` maps straight to `color-place-N`; no `-deep` switch was needed. The pressed chip's 2px border needed a token (`--border-width-pressed`; `border-2` is not in the theme and `check:tokens` refuses it) and a `pressed-frame` utility (not `border-*`: tailwind-merge would read it as a border colour and drop the place colour) whose negative margin keeps neighbours from shifting. New POSTEP decision id **X2** (X1 was the last).
 - Phase 2: characterization test committed alone (486db4b), then rewritten into the filter scenario in 8b1c5b7. Keep rule: the screen holds `keep` (rows shown under the current filter) and `seen` (rows as last rendered); rows that appear since the last render (a quick add's pending row and its saved id, a new subtask) join `keep`, so they stay listed. State is adjusted during render (guarded, settles in one extra pass); a filter change empties `keep`. A selected place that leaves the places query drops out of the effective selection.
 - Spec moved to `implemented/` with the Delta archived to `capabilities/task-filtering.md` and `capabilities/task-ordering.md` (new files).
 
@@ -81,3 +81,4 @@ PR: #124
 
 - 2026-12-03 — Storybook catalog entry for a new component page; CSS-as-text tests vs Prettier wrapping.
 - 2026-12-03 — Integration tests without Docker on a throwaway `embedded-postgres`.
+- 2026-12-03 — Custom utilities named `border-*` lose to tailwind-merge next to a colour class.

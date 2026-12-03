@@ -46,8 +46,9 @@
 }
 
 /* A pressed toggle chip draws a thicker border; the negative margin keeps its neighbours and its
-   text where they were, so pressing does not shift the row (task filter, decision X2). */
-@utility border-pressed {
+   text where they were, so pressing does not shift the row (task filter, decision X2). Not named
+   `border-*`: tailwind-merge would take it for a border colour and drop the place colour. */
+@utility pressed-frame {
   border-width: var(--border-width-pressed);
   margin: calc(var(--border-width) - var(--border-width-pressed));
 }

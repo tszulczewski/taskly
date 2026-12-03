@@ -71,7 +71,10 @@ describe("TaskFilter", () => {
     renderFilter({ selected: ["p1"] });
     const chip = screen.getByRole("button", { name: "Łazienka" });
     expect(chip.getAttribute("aria-pressed")).toBe("true");
-    expect(chip.className).toContain("border-pressed");
+    expect(chip.className).toContain("pressed-frame");
+    // `cn` must keep the place colour next to the thicker frame (tailwind-merge drops a second
+    // `border-*` class it reads as a colour).
+    expect(chip.className).toContain("border-place-1");
     expect(chip.className).toContain("font-strong");
     expect(chip.querySelector("svg")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Kuchnia" }).querySelector("svg")).toBeNull();
