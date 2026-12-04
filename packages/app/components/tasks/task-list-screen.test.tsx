@@ -2547,6 +2547,68 @@ describe("TaskListScreen filter (spec 2026-12-03)", () => {
     ).toEqual(["Wymienić rury"]);
   });
 
+  it("asks before completing hidden open subtasks while a search is active", async () => {
+    const hidden = {
+      ...pipes,
+      id: crypto.randomUUID(),
+      title: "Uszczelnić odpływ",
+      position: "a1",
+    };
+    serverTasks = [{ ...sink, subtasks: [{ ...pipes, completed: true }, hidden] }];
+    await renderWithPlaces();
+    type(search(), "rury");
+
+    await click(screen.getByRole("button", { name: "Zlew" }));
+    const subtasks = within(screen.getByRole("list", { name: "Subtasks of “Zlew”" }));
+    expect(subtasks.getByText(pipes.title)).toBeDefined();
+    expect(subtasks.queryByText(hidden.title)).toBeNull();
+
+    await click(screen.getByRole("checkbox", { name: "Complete “Zlew”" }));
+    expect(
+      await screen.findByRole("alertdialog", { name: "Complete “Zlew” and its open subtask?" }),
+    ).toBeDefined();
+    expect(calls("PUT", `${taskUrl(sink.id)}/completion`)).toHaveLength(0);
+  });
+
+  it("includes purchases from hidden subtasks in the parent delete confirmation", async () => {
+    const seal = { id: crypto.randomUUID(), title: "Uszczelka" };
+    const hidden = {
+      ...pipes,
+      id: crypto.randomUUID(),
+      title: "Uszczelnić odpływ",
+      position: "a1",
+      pendingPurchases: [seal],
+      requiresPurchase: true,
+    };
+    serverTasks = [{ ...sink, subtasks: [pipes, hidden], requiresPurchase: true }];
+    handlers.set(`DELETE ${taskUrl(sink.id)}`, () => {
+      serverTasks = [];
+      return ok(null);
+    });
+    await renderWithPlaces();
+    type(search(), "rury");
+
+    openMenu("Zlew");
+    await choose("Delete");
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Delete “Zlew” and its 2 subtasks?",
+    });
+    expect(dialog.textContent).toContain("It also deletes 1 unbought purchase: Uszczelka.");
+    await click(within(dialog).getByRole("button", { name: "Delete task" }));
+    expect(sent("DELETE", taskUrl(sink.id))).toEqual({ purchaseIds: [seal.id] });
+  });
+
+  it("recalculates shown rows when one of several selected places is deleted", async () => {
+    const { client } = await renderWithPlaces();
+    await click(chip("Salon"));
+    await click(chip("Kuchnia"));
+
+    serverPlaces = [kuchnia];
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.places() }));
+    await waitFor(() => expect(within(chips()!).getAllByRole("button")).toHaveLength(1));
+    expect(titles()).toEqual(["Zlew"]);
+  });
+
   it("shows an empty state when nothing matches; its “Clear filter” lists everything again", async () => {
     await renderWithPlaces();
     await click(chip("Salon"));

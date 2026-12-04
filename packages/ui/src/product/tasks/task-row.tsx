@@ -101,6 +101,7 @@ export function toDraftPlaces({
 
 export interface TaskRowProps {
   task: TaskItem;
+  visibleSubtaskIds?: ReadonlySet<string>;
   validate: (values: TaskFormValues) => TaskFieldErrors;
   /** Saves an edit; resolve `{ ok: true }` to close the form. */
   onEdit: TaskEdit;
@@ -177,6 +178,7 @@ function UnderTitle({
  */
 export function TaskRow({
   task,
+  visibleSubtaskIds,
   validate,
   onEdit,
   onAddSubtask,
@@ -210,10 +212,13 @@ export function TaskRow({
   // An action that moves focus itself (a form, the dialog) stops the menu returning it to "…".
   const menuMovedFocus = useRef(false);
   const focusRequest = useRef<"menu" | "add-subtask" | undefined>(undefined);
-  const subtasks = task.subtasks ?? [];
+  const allSubtasks = task.subtasks ?? [];
+  const subtasks = visibleSubtaskIds
+    ? allSubtasks.filter((subtask) => visibleSubtaskIds.has(subtask.id))
+    : allSubtasks;
   // A subtask the server has not confirmed yet does not count until it has (spec E01, Optimistic
   // updates): the count, the progress and the sum in the edit form change with the server's task.
-  const savedSubtasks = subtasks.filter((subtask) => !subtask.pending);
+  const savedSubtasks = allSubtasks.filter((subtask) => !subtask.pending);
   const isSubtask = level === "subtask";
   const addSubtask = isSubtask ? undefined : onAddSubtask;
   // A row opens only when there is something to show in it.

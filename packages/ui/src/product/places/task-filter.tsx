@@ -79,7 +79,7 @@ export function TaskFilter({
     <div data-slot="task-filter" className={cn("flex flex-col gap-group", className)}>
       {places.length > 0 ? (
         <div className="flex flex-wrap items-center gap-group">
-          <div role="group" aria-label={text.places} className="flex flex-wrap gap-inline">
+          <div role="group" aria-label={text.places} className="flex min-w-0 flex-wrap gap-inline">
             {places.map((place) => {
               const pressed = selected.includes(place.id);
               return (
@@ -89,7 +89,7 @@ export function TaskFilter({
                   aria-pressed={pressed}
                   onClick={() => toggle(place.id)}
                   className={cn(
-                    "inline-flex min-h-touch items-center gap-inline rounded-control border px-group",
+                    "inline-flex min-h-touch max-w-full items-center gap-inline rounded-control border px-group",
                     "font-base text-body leading-body text-primary outline-none focus-visible:focus-ring",
                     "[&_svg]:size-icon [&_svg]:shrink-0 [&_svg]:stroke-icon",
                     placeBorderClass[place.color],
@@ -101,7 +101,7 @@ export function TaskFilter({
                     aria-hidden="true"
                     className={cn("size-dot shrink-0 rounded-full", placeDotClass[place.color])}
                   />
-                  {place.name}
+                  <span className="min-w-0 break-words text-left">{place.name}</span>
                 </button>
               );
             })}

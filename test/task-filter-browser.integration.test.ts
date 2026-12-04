@@ -1,4 +1,4 @@
-import { createTask, listPlaces } from "@taskly/core/server";
+import { createPlace, createTask, listPlaces } from "@taskly/core/server";
 import { schema } from "@taskly/db";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
@@ -159,6 +159,35 @@ describe("filtering the task list in the browser (spec 2026-12-03, sign-up close
     );
     expect(browser.evaluate<boolean>(`document.activeElement?.matches('${SEARCH}')`)).toBe(true);
     expect(status()).toBe("");
+  });
+
+  it("keeps a maximum-length place chip inside a 320px viewport, including when pressed", async () => {
+    const user = await signIn("longplace");
+    const name = "W".repeat(30);
+    await createPlace(db, user.id, { name });
+    browser.setSessionCookie(user.cookie, app().url);
+    browser.setViewport(320, 680);
+    browser.open(`${app().url}/`);
+
+    await browser.waitFor(
+      () => pressed(name) === "false",
+      () => "the long place chip",
+    );
+    const chipFits = () =>
+      browser.evaluate<boolean>(`(() => {
+        const chip = [...document.querySelectorAll('${FILTER} [role="group"] button')]
+          .find((button) => button.textContent === ${JSON.stringify(name)});
+        const { left, right, height } = chip.getBoundingClientRect();
+        return left >= 0 && right <= document.documentElement.clientWidth &&
+          height >= 44 && chip.scrollWidth <= chip.clientWidth;
+      })()`);
+    expect(chipFits()).toBe(true);
+    browser.clickRole("button", name);
+    await browser.waitFor(
+      () => pressed(name) === "true",
+      () => "the long chip to be pressed",
+    );
+    expect(chipFits()).toBe(true);
   });
 
   /** How many places the row has as stored. */

@@ -411,21 +411,25 @@ export function TaskListScreen({ listId }: { listId: string }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [memory, setMemory] = useState<FilterMemory>({ keep: new Set(), seen: null });
-  const filter = {
-    placeIds: places.data
-      ? selected.filter((id) => ownPlaces.some((own) => own.id === id))
-      : selected,
-    query,
-  };
+  const placeIds = places.data
+    ? selected.filter((id) => ownPlaces.some((own) => own.id === id))
+    : selected;
+  const selectionChanged = placeIds.length !== selected.length;
+  const filter = { placeIds, query };
   const filtering = isFiltering(filter);
   const listed = tasks.data === undefined ? null : rowIds(views);
-  const added = listed && memory.seen ? [...listed].filter((id) => !memory.seen!.has(id)) : [];
-  const keep = new Set([...memory.keep, ...added]);
+  const seen = memory.seen;
+  const keep = new Set<string>();
+  if (filtering && listed) {
+    for (const id of listed) {
+      if ((!selectionChanged && memory.keep.has(id)) || (seen && !seen.has(id))) keep.add(id);
+    }
+  }
   const filtered = filtering ? filterTasks(views, filter, keep) : null;
   const nextKeep = filtered ? new Set([...keep, ...filtered.ids]) : keep;
-  // Adjusting state while rendering (React's "storing information from previous renders"): it
-  // settles in one extra render, because the next pass adds nothing new to `keep` or `seen`.
-  if (listed && (nextKeep.size !== memory.keep.size || !sameIds(listed, memory.seen))) {
+  // The places query can change the active filter even when the user has not touched the chips.
+  if (selectionChanged) setSelected(placeIds);
+  if (listed && (!sameIds(nextKeep, memory.keep) || !sameIds(listed, seen))) {
     setMemory({ keep: nextKeep, seen: listed });
   }
   const changeFilter = (change: { placeIds?: string[]; query?: string }) => {
@@ -559,7 +563,10 @@ export function TaskListScreen({ listId }: { listId: string }) {
         ) : (
           <TaskList
             status={tasks.data ? "ready" : tasks.isError || retrying ? "error" : "loading"}
-            tasks={(filtered?.views ?? views).map((view) => withText(toTaskItem(view)))}
+            tasks={views
+              .filter((view) => filtered === null || filtered.ids.has(view.id))
+              .map((view) => withText(toTaskItem(view)))}
+            visibleSubtaskIds={filtered?.ids}
             onRetry={retry}
             retrying={retrying}
             validate={validateTask}
