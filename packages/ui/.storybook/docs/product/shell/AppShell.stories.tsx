@@ -130,7 +130,7 @@ export const DoAndDont: Story = {
       <DoDont
         good={{
           node: <p className="font-strong">Taskly</p>,
-          why: "The bar holds the name, the theme switch and the Sign out menu; nothing else competes with the list.",
+          why: "The bar holds the name, the links to the two pages, the theme switch and the Sign out menu; nothing else competes with the list.",
         }}
         bad={{
           node: (
@@ -145,23 +145,29 @@ export const DoAndDont: Story = {
   ),
 };
 
-/** The two signed-in pages in the bar (spec E04, A9); the current one is marked, not underlined. */
+/** Fixed to the screen's foot, the phone bar would cover the docs page; each renders in its frame. */
+const framed = { docs: { story: { inline: false, height: "320px" } } };
+
+/**
+ * The two signed-in pages (#121): from 640px tab-style links in the top bar, the current one with
+ * an accent underline; below 640px the same links in a bottom bar. Both carry `aria-current`.
+ */
 export const WithPages: Story = {
   args: { current: "shopping" },
+  parameters: framed,
   render: (args) => <AppShell {...args}>{page}</AppShell>,
   play: async ({ canvasElement }) => {
-    const nav = within(within(canvasElement).getByRole("navigation", { name: "Pages" }));
-    await expect(nav.getByRole("link", { name: "Shopping" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await expect(nav.getByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/");
+    const current = [...canvasElement.querySelectorAll('nav a[aria-current="page"]')];
+    await expect(current.map((link) => link.textContent)).toEqual(["Shopping", "Shopping"]);
+    const tasks = [...canvasElement.querySelectorAll('nav a[href="/"]')];
+    await expect(tasks.map((link) => link.getAttribute("aria-current"))).toEqual([null, null]);
   },
 };
 
-/** At 320px the links, the theme switch and "Sign out" share one row; the app name waits for 640px. */
+/** At 320px: the name, the theme switch and "Sign out" in one row; the pages in the bottom bar. */
 export const WithPagesPolish: Story = {
   args: { current: "tasks", text: plAppHeaderText },
   globals: { viewport: { value: "mobile1" } },
+  parameters: framed,
   render: (args) => <AppShell {...args}>{page}</AppShell>,
 };

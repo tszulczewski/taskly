@@ -83,6 +83,14 @@
   --spacing-field-x: var(--field-padding-x);
   --spacing-field-y: var(--field-padding-y);
   --spacing-radio-dot: var(--radio-dot-size);
+  --spacing-indicator: var(--nav-indicator-size);
+  --spacing-bottom-nav: var(--bottom-nav-height);
+  --spacing-safe-top: var(--safe-area-top);
+  --spacing-safe-bottom: var(--safe-area-bottom);
+  --spacing-safe-left: var(--safe-area-left);
+  --spacing-safe-right: var(--safe-area-right);
+  /* The page's bottom padding on a phone: its usual space plus the bottom bar it scrolls under. */
+  --spacing-clear-bottom-nav: calc(var(--space-section) + var(--bottom-nav-area));
 
   /* Layout */
   --max-width-content: var(--layout-content-max-width);
@@ -94,6 +102,9 @@
   --radius-control: var(--radius-control);
   --radius-surface: var(--radius-surface);
   --radius-checkbox: var(--checkbox-radius);
+
+  /* Stacking, inside the app shell only (it isolates itself, so overlays stay above it) */
+  --z-index-bar: var(--layer-bar);
 
   /* Motion */
   --ease-standard: var(--motion-easing);
