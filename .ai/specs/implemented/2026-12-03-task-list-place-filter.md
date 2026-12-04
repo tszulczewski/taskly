@@ -154,7 +154,7 @@ None.
 
 - **Order on `/`:** heading, future expenses, **filter block**, quick add, list, all `gap-between-groups` apart.
 - **Chip row:** shown when the owner has at least one place. It is hidden while places load or on a places error (the place picker reports that one). Chips wrap onto more lines (up to 20 places, D26).
-- **Chip:** a toggle button with a 1 px border in the place colour, a `size-dot` dot in the place colour, and the name in the neutral text colour (Q3: the name carries the meaning). There is no tinted fill (A02 "pastel pills"; owner).
+- **Chip:** a toggle button with a 1 px border in the place colour, a `size-dot` dot in the place colour, and the name in the neutral text colour (Q3: the name carries the meaning). ~~There is no tinted fill (A02 "pastel pills"; owner).~~ **Changed by the owner on 2026-12-04 (PR #124 review):** the chip is filled with a tint of the place colour as in R02: 15% at rest, 40% when pressed (R02 `.chip`, `.btn-chip.on`); the chip text keeps 4.5:1 on both fills.
   - Pressed state: a 2 px border, a `Check` icon before the dot and `font-strong`, so the state does not rely on colour alone.
   - Height is `min-h-touch` on phones and `min-h-control` from 640 px (V1), with `rounded-control`, `focus-visible:focus-ring`, and both themes.
   - New tokens: border colours `border-place-1…10` mapped to the existing `--color-place-N`, as `placeBorderClass` beside `placeDotClass`. Each must reach 3:1 against `bg-list` in both themes (WCAG 1.4.11, control boundary), checked by a unit test over the token values; a failing colour uses its existing `-deep` raw value.
@@ -172,7 +172,7 @@ None.
 
 Proposal mockups (illustrative, not accepted): [`assets/task-list-place-filter/mockup-01-desktop-light.png`](../assets/task-list-place-filter/mockup-01-desktop-light.png) (from 640 px, light theme, "Łazienka" selected, search "rury") and [`assets/task-list-place-filter/mockup-02-phone-dark.png`](../assets/task-list-place-filter/mockup-02-phone-dark.png) (390 px, dark theme, "Łazienka" selected, no text).
 
-Prototype: none accepted. R02 is a reference (`.ai/design/reference.md` R02.3). This spec takes its bordered chip with a dot and its search field (owner, 2026-12-03), and drops the tinted fill.
+Prototype: none accepted. R02 is a reference (`.ai/design/reference.md` R02.3). This spec takes its bordered chip with a dot and its search field (owner, 2026-12-03), and, since 2026-12-04 (owner), its tinted fill too.
 
 ## 📝 Edge Cases & Failure Scenarios
 
@@ -247,7 +247,7 @@ These replace the autonomous defaults of the first version of this spec.
 | Q1 | Several places: any or all? | Any (OR), no switch |
 | Q2 | Future expenses while filtered? | Whole list, unchanged, with a line saying so |
 | Q3 | Reorder while filtered? | Paused |
-| Q4 | Chip tint; do row tags change? | Border + dot, no tint; row tags unchanged |
+| Q4 | Chip tint; do row tags change? | Border + dot, no tint; row tags unchanged (2026-12-04, owner: tinted fill as R02) |
 | Q5 | Keep the filter across reloads? | No |
 | Q6 | Rows that change or are added while filtered? | Stay shown until the filter changes (default, not questioned) |
 | Q7 | Where is the filter? | Above quick add, search field under the places |

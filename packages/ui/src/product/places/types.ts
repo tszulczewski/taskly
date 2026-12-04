@@ -40,3 +40,31 @@ export const placeBorderClass: Record<PlaceColor, string> = {
   9: "border-place-9",
   10: "border-place-10",
 };
+
+/** Fills for the task filter's chips (R02 `.chip`, decision X2): a tint of the place colour. */
+export const placeFillClass: Record<PlaceColor, string> = {
+  1: "bg-place-fill-1",
+  2: "bg-place-fill-2",
+  3: "bg-place-fill-3",
+  4: "bg-place-fill-4",
+  5: "bg-place-fill-5",
+  6: "bg-place-fill-6",
+  7: "bg-place-fill-7",
+  8: "bg-place-fill-8",
+  9: "bg-place-fill-9",
+  10: "bg-place-fill-10",
+};
+
+/** Fills for a pressed task filter chip (R02 `.btn-chip.on`): a stronger tint of the same colour. */
+export const placeFillPressedClass: Record<PlaceColor, string> = {
+  1: "bg-place-fill-pressed-1",
+  2: "bg-place-fill-pressed-2",
+  3: "bg-place-fill-pressed-3",
+  4: "bg-place-fill-pressed-4",
+  5: "bg-place-fill-pressed-5",
+  6: "bg-place-fill-pressed-6",
+  7: "bg-place-fill-pressed-7",
+  8: "bg-place-fill-pressed-8",
+  9: "bg-place-fill-pressed-9",
+  10: "bg-place-fill-pressed-10",
+};

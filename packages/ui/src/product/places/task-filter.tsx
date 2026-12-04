@@ -8,7 +8,13 @@ import { TextAction } from "../../components/ui/text-action";
 import { Tooltip } from "../../components/ui/tooltip";
 import { cn } from "../../lib/cn";
 import { defaultTaskFilterText, type TaskFilterText } from "./text";
-import { placeBorderClass, placeDotClass, type Place } from "./types";
+import {
+  placeBorderClass,
+  placeDotClass,
+  placeFillClass,
+  placeFillPressedClass,
+  type Place,
+} from "./types";
 
 export interface TaskFilterProps {
   /** The owner's places in their order; no chip row when there are none (Q12). */
@@ -93,7 +99,9 @@ export function TaskFilter({
                     "font-base text-body leading-body text-primary outline-none focus-visible:focus-ring",
                     "[&_svg]:size-icon [&_svg]:shrink-0 [&_svg]:stroke-icon",
                     placeBorderClass[place.color],
-                    pressed ? "pressed-frame font-strong" : "font-regular",
+                    pressed
+                      ? cn("pressed-frame font-strong", placeFillPressedClass[place.color])
+                      : cn("font-regular", placeFillClass[place.color]),
                   )}
                 >
                   {pressed ? <Check aria-hidden="true" /> : null}

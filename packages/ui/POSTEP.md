@@ -1005,3 +1005,11 @@ Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania 
 - Kod: `task-filter.tsx`, `TaskFilterText` w `places/text.ts` i w `uiText`, `placeBorderClass` w `places/types.ts`, tokeny `--border-color-place-N` i `--border-width-pressed`, testy jednostkowe (w tym kontrast).
 - `MenuContent` ma `max-h-overlay` i przewija się w środku (rozszerzenie D3 na wysokość): blok filtra przesunął listę niżej i długie menu wiersza otwarte w połowie krótkiego okna wychodziło poza ekran (test przeglądarkowy podzadań).
 - Storybook: historie i strona MDX Task filter; tabele Components i What is missing; Place tag i Place picker wskazują `TaskFilter`.
+
+### Zmiana X2: chip filtra z wypełnieniem (product owner, 2026-12-04, PR #124)
+
+- Product owner przy przeglądzie PR #124: chipy miejsc mają mieć wypełnienie w kolorze miejsca, jak w prototypie R02. Zastępuje punkt X2 „bez wypełnienia barwą”.
+- Chip ma tło z odcieniem koloru miejsca: 15% (`--place-chip-fill`, R02 `.chip`), wciśnięty 40% (`--place-chip-fill-pressed`, R02 `.btn-chip.on`). Mieszanie z przezroczystością (`color-mix(in srgb, …, transparent)`), więc odcień kładzie się na powierzchnię, na której stoi chip. Utility `bg-place-fill-N` i `bg-place-fill-pressed-N`, mapy `placeFillClass` i `placeFillPressedClass`.
+- Ramka w pełnym kolorze miejsca (3:1, WCAG 1.4.11), ramka 2px, ikona `Check` i `font-strong` dla wciśniętego zostają.
+- Tekst ma co najmniej 4.5:1 na obu wypełnieniach, na `bg-page` i `bg-list`, w obu motywach (WCAG 1.4.3); sprawdza to test jednostkowy na wartościach tokenów.
+- A02 („pastelowe pigułki”) dalej obowiązuje poza filtrem: `PlaceTag` w wierszach zostaje kropką z nazwą.

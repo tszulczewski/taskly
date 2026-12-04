@@ -195,6 +195,8 @@
   --task-row-padding-y: var(--raw-space-12); /* T10 (12 + 44 + 12 = 68); every list row: N2; V1 */
   --task-row-indent: var(--raw-space-24); /* R02.1 (about 22px); T10 */
   --place-dot-size: 0.5rem; /* R02 code (9px); T10 */
+  --place-chip-fill: 15%; /* R02 code (.chip); task filter chip, decision X2 (owner, 2026-12-04) */
+  --place-chip-fill-pressed: 40%; /* R02 code (.btn-chip.on); decision X2 (owner, 2026-12-04) */
   --checkbox-size: 1.25rem; /* R02.1; T10 */
   --checkbox-radius: var(--raw-radius-6); /* R02.1; T8 */
   --touch-target-min: 2.75rem; /* Apple HIG, WCAG 2.5.5; T10; 44px below 640px (V1) */

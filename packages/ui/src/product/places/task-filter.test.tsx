@@ -48,7 +48,7 @@ function Stateful({ initialQuery = "", initialSelected = [] as string[] }) {
 const search = () => screen.getByLabelText<HTMLInputElement>("Search titles");
 
 describe("TaskFilter", () => {
-  it("shows one chip per place in the places' order, none pressed", () => {
+  it("shows one chip per place in the places' order, none pressed, tinted with its colour", () => {
     renderFilter();
     const group = screen.getByRole("group", { name: "Filter by place" });
     const chips = within(group).getAllByRole("button");
@@ -56,7 +56,9 @@ describe("TaskFilter", () => {
     for (const chip of chips) expect(chip.getAttribute("aria-pressed")).toBe("false");
     expect(chips[0]!.className).toContain("border-place-1");
     expect(chips[0]!.className).toContain("font-regular");
+    expect(chips[0]!.classList.contains("bg-place-fill-1")).toBe(true);
     expect(chips[1]!.className).toContain("border-place-2");
+    expect(chips[1]!.classList.contains("bg-place-fill-2")).toBe(true);
   });
 
   it("adds a place to the selection and removes it again", () => {
@@ -76,6 +78,8 @@ describe("TaskFilter", () => {
     // `border-*` class it reads as a colour).
     expect(chip.className).toContain("border-place-1");
     expect(chip.className).toContain("font-strong");
+    expect(chip.classList.contains("bg-place-fill-pressed-1")).toBe(true);
+    expect(chip.classList.contains("bg-place-fill-1")).toBe(false);
     expect(chip.querySelector("svg")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Kuchnia" }).querySelector("svg")).toBeNull();
   });

@@ -29,13 +29,13 @@ Narrows the task list on `/` to the places the owner picks and to titles that co
 
 ## 4. Anatomy
 
-| Part         | Required             | Notes                                                                                             |
-| ------------ | -------------------- | ------------------------------------------------------------------------------------------------- |
-| Chip group   | when places exist    | `role="group"` named "Filter by place"; one toggle button per place, in the places' order; wraps  |
-| Chip         | yes                  | 1px border in the place colour, `size-dot` dot, name in the neutral text colour; no tinted fill   |
-| Search field | yes                  | Visible label "Search titles", search icon, `type="search"`; ✕ "Clear search" while there is text |
-| Clear filter | while a filter is on | `TextAction` at the end of the chip row, or under the field without places                        |
-| Status line  | while a filter is on | Muted, polite live region: how many top-level tasks show and that the total covers the whole list |
+| Part         | Required             | Notes                                                                                                |
+| ------------ | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| Chip group   | when places exist    | `role="group"` named "Filter by place"; one toggle button per place, in the places' order; wraps     |
+| Chip         | yes                  | 1px border in the place colour, a light tint of it as the fill, `size-dot` dot, name in neutral text |
+| Search field | yes                  | Visible label "Search titles", search icon, `type="search"`; ✕ "Clear search" while there is text    |
+| Clear filter | while a filter is on | `TextAction` at the end of the chip row, or under the field without places                           |
+| Status line  | while a filter is on | Muted, polite live region: how many top-level tasks show and that the total covers the whole list    |
 
 ## 5. Variants
 
@@ -51,7 +51,7 @@ None. Without places the chip row is not rendered (Q12).
   <Story of={Stories.ChipsAndText} />
 </Unstyled>
 
-A pressed chip has a 2px border (`border-width-pressed`), a check icon before the dot and strong text, so the state never relies on colour alone (WCAG 1.4.1, decision X2). Each place colour reaches 3:1 against `bg-list` in both themes (WCAG 1.4.11; unit-tested).
+A chip is filled with a light tint of its place colour (`bg-place-fill-N`, 15%, as R02 `.chip`); a pressed chip has a stronger tint (`bg-place-fill-pressed-N`, 40%, as R02 `.btn-chip.on`), a 2px border (`border-width-pressed`), a check icon before the dot and strong text, so the state never relies on colour alone (WCAG 1.4.1, decision X2). Each place colour reaches 3:1 against `bg-list` in both themes (WCAG 1.4.11), and the chip text keeps 4.5:1 on both fills over the page and the list (WCAG 1.4.3); both are unit-tested.
 
 ## 7. Behaviour and accessibility
 
@@ -111,7 +111,7 @@ A pressed chip has a 2px border (`border-width-pressed`), a check icon before th
 ## 12. Do and don't
 
 - Do keep future expenses over the whole list and let the status line say so.
-- Don't tint a chip with its place colour (A02 "pastel pills"); the border and dot are enough.
+- Don't tint place tags in rows or anywhere outside this filter (A02 "pastel pills"); the tinted fill belongs to the filter chip only (decision X2, owner 2026-12-04).
 
 ## 13. Related
 
