@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createPlaceInput,
+  foldSearchText,
   deletePlaceResponseSchema,
   nextPlaceColor,
   PLACE_LIMIT,
@@ -51,6 +52,28 @@ describe("placeNameKey", () => {
   it("gives an NFD name the key of its NFC form", () => {
     expect(placeNameKey(DECOMPOSED)).toBe(placeNameKey(COMPOSED));
     expect(COMPOSED).not.toBe(DECOMPOSED);
+  });
+});
+
+describe("foldSearchText", () => {
+  it("ignores letter case", () => {
+    expect(foldSearchText("Rury MIEDZIANE")).toBe("rury miedziane");
+  });
+
+  it("drops Polish diacritics, small and capital, including ł and Ł", () => {
+    expect(foldSearchText("ąćęłńóśźż")).toBe("acelnoszz");
+    expect(foldSearchText("ĄĆĘŁŃÓŚŹŻ")).toBe("acelnoszz");
+    expect(foldSearchText("Łazienka")).toBe(foldSearchText("lazienka"));
+  });
+
+  it("folds a decomposed accent like a composed one", () => {
+    expect(foldSearchText(DECOMPOSED)).toBe("ogrodek");
+    expect(foldSearchText(COMPOSED)).toBe("ogrodek");
+  });
+
+  it("trims outer whitespace and keeps inner spaces", () => {
+    expect(foldSearchText("  płytki  w kuchni ")).toBe("plytki  w kuchni");
+    expect(foldSearchText(" \t ")).toBe("");
   });
 });
 

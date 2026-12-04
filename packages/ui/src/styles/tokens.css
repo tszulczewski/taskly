@@ -103,6 +103,7 @@
   --radius-control: var(--raw-radius-8); /* R02 code; T8 */
   --radius-surface: var(--raw-radius-12); /* R01.1; T8 */
   --border-width: 1px; /* R01.1, R02.1 */
+  --border-width-pressed: 2px; /* task filter chip, pressed (spec 2026-12-03, decision X2) */
 
   --layout-content-max-width: 980px; /* R02 code (list width); P01, R01.5 */
   --layout-text-measure: 65ch; /* F1 (accepted 2026-10-21) */
@@ -194,6 +195,8 @@
   --task-row-padding-y: var(--raw-space-12); /* T10 (12 + 44 + 12 = 68); every list row: N2; V1 */
   --task-row-indent: var(--raw-space-24); /* R02.1 (about 22px); T10 */
   --place-dot-size: 0.5rem; /* R02 code (9px); T10 */
+  --place-chip-fill: 15%; /* R02 code (.chip); task filter chip, decision X2 (owner, 2026-12-04) */
+  --place-chip-fill-pressed: 40%; /* R02 code (.btn-chip.on); decision X2 (owner, 2026-12-04) */
   --checkbox-size: 1.25rem; /* R02.1; T10 */
   --checkbox-radius: var(--raw-radius-6); /* R02.1; T8 */
   --touch-target-min: 2.75rem; /* Apple HIG, WCAG 2.5.5; T10; 44px below 640px (V1) */

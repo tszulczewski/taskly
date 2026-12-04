@@ -987,3 +987,29 @@ Product owner porównał aplikację z prototypem R02 i źle mu się czytały lin
 - `isolate` na powłoce: oba paski są nad treścią strony (`z-bar`), a menu, podpowiedzi, popovery i okna dialogowe, renderowane w portalu za powłoką, zostają nad paskami bez własnego `z-index`.
 - Storybook: historie App shell (With Pages, With Pages Polish w ramce, bo pasek jest przyklejony do dołu ekranu), strony MDX App shell, What is missing, How to choose, Spacing and layout, epiki E04, E05 i Sign in.
 - `.ai/docs/design-system.md` i `.ai/design/reference.md` (R02.11) zgodne z Y1.
+
+## Etap 14: filtr listy zadań (2026-12-03)
+
+Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania po pokojach, a potem wyszukiwania po tytułach. Spec `.ai/specs/implemented/2026-12-03-task-list-place-filter.md` (zatwierdzony przez product ownera 2026-12-03).
+
+### Decyzja X2 (przyjęta przez product ownera 2026-12-03, w specu filtra)
+
+- P4 („lista z filtrami” nie powstaje) zostaje zastąpione tylko dla listy zadań: nowy komponent `TaskFilter` nad szybkim dodawaniem. Inne listy dalej bez filtrów.
+- Chip miejsca w filtrze to przycisk przełączany z ramką 1px w kolorze miejsca (`border-place-1…10`), kropką `size-dot` i nazwą w neutralnym kolorze tekstu. Bez wypełnienia barwą (A02 „pastelowe pigułki”). To rozszerzenie Q3 tylko dla filtra: etykiety miejsc w wierszach zostają kropką z nazwą.
+- Stan wciśnięty: ramka 2px (`border-width-pressed`, utility `pressed-frame` z ujemnym marginesem, żeby sąsiedzi się nie przesuwali), ikona `Check` przed kropką i `font-strong`; stan nie opiera się na samym kolorze (WCAG 1.4.1).
+- Każdy kolor miejsca ma co najmniej 3:1 na `bg-list` w obu motywach (WCAG 1.4.11); sprawdza to test jednostkowy na wartościach tokenów. Żaden kolor nie potrzebował wartości `-deep`.
+- Pole wyszukiwania z widoczną etykietą, ikoną lupy i przyciskiem ✕ (z `Tooltip`, N4); „Wyczyść filtr” jako `TextAction`; linia stanu jako uprzejmy region na żywo.
+
+### Wdrożenie
+
+- Kod: `task-filter.tsx`, `TaskFilterText` w `places/text.ts` i w `uiText`, `placeBorderClass` w `places/types.ts`, tokeny `--border-color-place-N` i `--border-width-pressed`, testy jednostkowe (w tym kontrast).
+- `MenuContent` ma `max-h-overlay` i przewija się w środku (rozszerzenie D3 na wysokość): blok filtra przesunął listę niżej i długie menu wiersza otwarte w połowie krótkiego okna wychodziło poza ekran (test przeglądarkowy podzadań).
+- Storybook: historie i strona MDX Task filter; tabele Components i What is missing; Place tag i Place picker wskazują `TaskFilter`.
+
+### Zmiana X2: chip filtra z wypełnieniem (product owner, 2026-12-04, PR #124)
+
+- Product owner przy przeglądzie PR #124: chipy miejsc mają mieć wypełnienie w kolorze miejsca, jak w prototypie R02. Zastępuje punkt X2 „bez wypełnienia barwą”.
+- Chip ma tło z odcieniem koloru miejsca: 15% (`--place-chip-fill`, R02 `.chip`), wciśnięty 40% (`--place-chip-fill-pressed`, R02 `.btn-chip.on`). Mieszanie z przezroczystością (`color-mix(in srgb, …, transparent)`), więc odcień kładzie się na powierzchnię, na której stoi chip. Utility `bg-place-fill-N` i `bg-place-fill-pressed-N`, mapy `placeFillClass` i `placeFillPressedClass`.
+- Ramka w pełnym kolorze miejsca (3:1, WCAG 1.4.11), ramka 2px, ikona `Check` i `font-strong` dla wciśniętego zostają.
+- Tekst ma co najmniej 4.5:1 na obu wypełnieniach, na `bg-page` i `bg-list`, w obu motywach (WCAG 1.4.3); sprawdza to test jednostkowy na wartościach tokenów.
+- A02 („pastelowe pigułki”) dalej obowiązuje poza filtrem: `PlaceTag` w wierszach zostaje kropką z nazwą.

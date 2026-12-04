@@ -2,6 +2,8 @@
 
 import {
   Alert,
+  Button,
+  EmptyState,
   type EstimateField,
   type EstimateValues,
   FutureExpenses,
@@ -13,6 +15,7 @@ import {
   type SubmitResult,
   type TaskEdit,
   type TaskField,
+  TaskFilter,
   TaskList,
   toDraftPlaces,
   type TaskFormValues,
@@ -27,6 +30,7 @@ import {
   type PlaceView,
   PURCHASES_CHANGED_MESSAGE,
   TASK_COMPLETED_MESSAGE,
+  type TaskView,
 } from "@taskly/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../lib/api-client";
@@ -39,6 +43,8 @@ import {
   addEstimateError,
   hasTask,
   isNotFound,
+  filterTasks,
+  isFiltering,
   isPendingTaskId,
   isPlaceNotFound,
   placeSubmitError,
@@ -71,6 +77,23 @@ import {
   useUpdateTask,
 } from "./use-tasks";
 import { useCreatePlace, useDeletePlace, useUpdatePlace } from "./use-places";
+
+/** Every task and subtask id in the list. */
+const rowIds = (views: readonly TaskView[]) =>
+  new Set(views.flatMap((task) => [task.id, ...task.subtasks.map(({ id }) => id)]));
+
+const sameIds = (a: ReadonlySet<string>, b: ReadonlySet<string> | null) =>
+  b !== null && a.size === b.size && [...a].every((id) => b.has(id));
+
+/**
+ * The task filter's keep rule (spec 2026-12-03): `keep` holds the rows shown under the current
+ * filter, and the rows added since (`seen` is the list as last rendered), so a row never vanishes
+ * while the filter is unchanged. A filter change empties `keep`.
+ */
+interface FilterMemory {
+  keep: ReadonlySet<string>;
+  seen: ReadonlySet<string> | null;
+}
 
 /** A message in a row: a roll-up note (spec E01) or why a change went back (spec E03). */
 interface RowText {
@@ -382,6 +405,45 @@ export function TaskListScreen({ listId }: { listId: string }) {
   );
 
   const ownPlaces = places.data ?? [];
+
+  // The task filter (spec 2026-12-03): screen state only, cleared by a reload. A selected place
+  // deleted meanwhile (here or elsewhere) leaves the selection.
+  const [selected, setSelected] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [memory, setMemory] = useState<FilterMemory>({ keep: new Set(), seen: null });
+  const placeIds = places.data
+    ? selected.filter((id) => ownPlaces.some((own) => own.id === id))
+    : selected;
+  const selectionChanged = placeIds.length !== selected.length;
+  const filter = { placeIds, query };
+  const filtering = isFiltering(filter);
+  const listed = tasks.data === undefined ? null : rowIds(views);
+  const seen = memory.seen;
+  const keep = new Set<string>();
+  if (filtering && listed) {
+    for (const id of listed) {
+      if ((!selectionChanged && memory.keep.has(id)) || (seen && !seen.has(id))) keep.add(id);
+    }
+  }
+  const filtered = filtering ? filterTasks(views, filter, keep) : null;
+  const nextKeep = filtered ? new Set([...keep, ...filtered.ids]) : keep;
+  // The places query can change the active filter even when the user has not touched the chips.
+  if (selectionChanged) setSelected(placeIds);
+  if (listed && (!sameIds(nextKeep, memory.keep) || !sameIds(listed, seen))) {
+    setMemory({ keep: nextKeep, seen: listed });
+  }
+  const changeFilter = (change: { placeIds?: string[]; query?: string }) => {
+    if (change.placeIds !== undefined) setSelected(change.placeIds);
+    if (change.query !== undefined) setQuery(change.query);
+    setMemory(({ seen }) => ({ keep: new Set(), seen }));
+  };
+  const clearFilter = () => changeFilter({ placeIds: [], query: "" });
+  // "Clear filter" in the empty result is replaced by the whole list: focus goes to the search.
+  const clearFromEmpty = () => {
+    clearFilter();
+    rootRef.current?.querySelector<HTMLInputElement>('[data-slot="task-filter"] input')?.focus();
+  };
+
   const tickPlace = (id: string, placeId: string, assigned: boolean) => {
     startChange();
     togglePlace.mutate({ id, placeId, assigned, title: titleOf(views, id) });
@@ -470,6 +532,16 @@ export function TaskListScreen({ listId }: { listId: string }) {
         onAddEstimate={addEstimate}
         text={t.ui.expenses}
       />
+      <TaskFilter
+        places={places.isError ? [] : ownPlaces.map(toPlace)}
+        selected={filter.placeIds}
+        query={query}
+        onPlacesChange={(placeIds) => changeFilter({ placeIds })}
+        onQueryChange={(text) => changeFilter({ query: text })}
+        onClear={clearFilter}
+        shown={filtered && { tasks: filtered.tasks, total: filtered.total }}
+        text={t.ui.taskFilter}
+      />
       <QuickAdd
         validate={validateTask}
         onSubmit={add}
@@ -479,24 +551,38 @@ export function TaskListScreen({ listId }: { listId: string }) {
       {goneShown ? <Alert title={text.deleted} /> : null}
       {refusedShown ? <Alert title={estimateRefused.text} /> : null}
       <div ref={listRef}>
-        <TaskList
-          status={tasks.data ? "ready" : tasks.isError || retrying ? "error" : "loading"}
-          tasks={views.map((view) => withText(toTaskItem(view)))}
-          onRetry={retry}
-          retrying={retrying}
-          validate={validateTask}
-          onEdit={edit}
-          onAddSubtask={addSubtask}
-          onDelete={remove}
-          onToggleComplete={toggleComplete}
-          onCompleteWithPurchases={completeSettling}
-          purchases={purchases}
-          onToggleMarker={markTask}
-          onMove={adding ? undefined : move}
-          places={placeOptions}
-          highlightId={highlightId}
-          text={t.ui.tasks}
-        />
+        {filtered && tasks.data && filtered.views.length === 0 ? (
+          <EmptyState
+            title={t.ui.taskFilter.noMatch}
+            action={
+              <Button variant="secondary" onClick={clearFromEmpty}>
+                {t.ui.taskFilter.clearFilter}
+              </Button>
+            }
+          />
+        ) : (
+          <TaskList
+            status={tasks.data ? "ready" : tasks.isError || retrying ? "error" : "loading"}
+            tasks={views
+              .filter((view) => filtered === null || filtered.ids.has(view.id))
+              .map((view) => withText(toTaskItem(view)))}
+            visibleSubtaskIds={filtered?.ids}
+            onRetry={retry}
+            retrying={retrying}
+            validate={validateTask}
+            onEdit={edit}
+            onAddSubtask={addSubtask}
+            onDelete={remove}
+            onToggleComplete={toggleComplete}
+            onCompleteWithPurchases={completeSettling}
+            purchases={purchases}
+            onToggleMarker={markTask}
+            onMove={adding || filtering ? undefined : move}
+            places={placeOptions}
+            highlightId={highlightId}
+            text={t.ui.tasks}
+          />
+        )}
       </div>
     </div>
   );

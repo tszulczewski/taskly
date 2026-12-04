@@ -24,6 +24,8 @@ export interface TaskListProps {
   status: "loading" | "error" | "ready";
   /** Tasks in list order, each with its subtasks. */
   tasks: TaskItem[];
+  /** Restricts rendered subtasks while keeping the full task tree for row actions. */
+  visibleSubtaskIds?: ReadonlySet<string>;
   /** Loads the list again (refetch). */
   onRetry: () => void;
   retrying?: boolean;
@@ -81,6 +83,7 @@ const skeletonRows = ["first", "second", "third"];
 export function TaskList({
   status,
   tasks,
+  visibleSubtaskIds,
   onRetry,
   retrying,
   validate,
@@ -215,6 +218,7 @@ export function TaskList({
           <TaskRow
             key={task.id}
             task={task}
+            visibleSubtaskIds={visibleSubtaskIds}
             level="task"
             validate={validate}
             onEdit={onEdit}

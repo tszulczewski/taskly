@@ -1,0 +1,119 @@
+import { ArgTypes, Meta, Story, Unstyled } from "@storybook/addon-docs/blocks";
+import * as Stories from "./TaskFilter.stories";
+
+<Meta of={Stories} />
+
+# Task filter
+
+`import { TaskFilter } from "@taskly/ui";`
+
+## 1. What it is for
+
+Narrows the task list on `/` to the places the owner picks and to titles that contain a text, so the next job for one room, or a remembered one, is found without scanning the whole list (spec 2026-12-03, decision X2).
+
+<Unstyled>
+  <Story of={Stories.NoneSelected} />
+</Unstyled>
+
+## 2. When to use
+
+- Once, on the task list, between future expenses and quick add.
+
+## 3. When not to use
+
+| Situation                       | Use instead                                | Source      |
+| ------------------------------- | ------------------------------------------ | ----------- |
+| Showing a task's places         | `PlaceTag` (dot and name, no border)       | Q3          |
+| Choosing places for a task      | `PlacePicker`                              | decision G3 |
+| Any other list or a single form | not in version 1; ask the owner (P4 holds) | P4          |
+
+## 4. Anatomy
+
+| Part         | Required             | Notes                                                                                                |
+| ------------ | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| Chip group   | when places exist    | `role="group"` named "Filter by place"; one toggle button per place, in the places' order; wraps     |
+| Chip         | yes                  | 1px border in the place colour, a light tint of it as the fill, `size-dot` dot, name in neutral text |
+| Search field | yes                  | Visible label "Search titles", search icon, `type="search"`; ✕ "Clear search" while there is text    |
+| Clear filter | while a filter is on | `TextAction` at the end of the chip row, or under the field without places                           |
+| Status line  | while a filter is on | Muted, polite live region: how many top-level tasks show and that the total covers the whole list    |
+
+## 5. Variants
+
+None. Without places the chip row is not rendered (Q12).
+
+<Unstyled>
+  <Story of={Stories.NoPlaces} />
+</Unstyled>
+
+## 6. States
+
+<Unstyled>
+  <Story of={Stories.ChipsAndText} />
+</Unstyled>
+
+A chip is filled with a light tint of its place colour (`bg-place-fill-N`, 15%, as R02 `.chip`); a pressed chip has a stronger tint (`bg-place-fill-pressed-N`, 40%, as R02 `.btn-chip.on`), a 2px border (`border-width-pressed`), a check icon before the dot and strong text, so the state never relies on colour alone (WCAG 1.4.1, decision X2). Each place colour reaches 3:1 against `bg-list` in both themes (WCAG 1.4.11), and the chip text keeps 4.5:1 on both fills over the page and the list (WCAG 1.4.3); both are unit-tested.
+
+## 7. Behaviour and accessibility
+
+- Any selected place matches (OR); places and text must both match (AND). The app filters; the component only reports the choice.
+- Chips are buttons with `aria-pressed`. The list narrows on every keystroke; there is no submit.
+- ✕ and Escape clear the text and keep focus in the field; "Clear filter" clears both and moves focus to the field (lesson 2026-11-05).
+- The status line is announced politely after a toggle or typing.
+
+<Unstyled>
+  <Story of={Stories.Keyboard} />
+</Unstyled>
+
+## 8. Content
+
+- Polish with the "ty" form (L3): "Filtruj według miejsc", "Szukaj w tytułach", "Wyczyść wyszukiwanie", "Wyczyść filtr", "Pokazane: 5 z 12 zadań. Suma obejmuje całą listę."
+- Place names are the owner's data, never translated (D26).
+
+<Unstyled>
+  <Story of={Stories.Polish} />
+</Unstyled>
+
+## 9. Responsive
+
+| Width  | Behaviour                                                          | Source          |
+| ------ | ------------------------------------------------------------------ | --------------- |
+| 320px  | Chips wrap onto several lines; 44px tall; the field is full width. | V1, WCAG 1.4.10 |
+| 768px  | Chips are 36px tall; most owners' places fit on one or two lines.  | V1              |
+| 1440px | Same as 768px, inside the content width.                           | —               |
+
+<Unstyled>
+  <Story of={Stories.Narrow320} />
+</Unstyled>
+
+<Unstyled>
+  <Story of={Stories.TwentyPlaces} />
+</Unstyled>
+
+## 10. API
+
+<ArgTypes of={Stories} />
+
+## 11. Code
+
+```tsx
+<TaskFilter
+  places={places}
+  selected={selected}
+  query={query}
+  onPlacesChange={setSelected}
+  onQueryChange={setQuery}
+  onClear={clear}
+  shown={filtering ? { tasks: shown, total } : null}
+  text={uiText[locale].taskFilter}
+/>
+```
+
+## 12. Do and don't
+
+- Do keep future expenses over the whole list and let the status line say so.
+- Don't tint place tags in rows or anywhere outside this filter (A02 "pastel pills"); the tinted fill belongs to the filter chip only (decision X2, owner 2026-12-04).
+
+## 13. Related
+
+- **Used in:** the task list screen. **Confused with:** `PlaceTag`.
+- **Patterns:** List, Reorder (moves pause while a filter is on).

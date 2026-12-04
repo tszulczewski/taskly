@@ -1543,6 +1543,20 @@ describe("TaskListScreen reorder (#17)", () => {
     expect(rowOf("Tile the wall")).toBeUndefined();
   });
 
+  it("offers reordering only while no filter is on, and again once it is cleared (D25, spec 2026-12-03)", async () => {
+    await renderLoaded();
+    expect(handles()).toHaveLength(3);
+    expect(moveItems("Seal the bath")).toEqual(["Move up", "Move down"]);
+
+    type(screen.getByLabelText("Search titles"), "a");
+    expect(handles()).toEqual([]);
+    expect(moveItems("Seal the bath")).toEqual([]);
+
+    await click(screen.getByRole("button", { name: "Clear filter" }));
+    expect(handles()).toHaveLength(3);
+    expect(moveItems("Seal the bath")).toEqual(["Move up", "Move down"]);
+  });
+
   it("offers no reordering while a quick add is saving, and again once it is saved (M-3, P1)", async () => {
     const post = gate();
     handlers.set(`POST ${TASKS_URL}`, () => post.promise);
@@ -2432,5 +2446,238 @@ describe("a completion refused because a purchase was added elsewhere (spec E04,
       ),
     );
     await waitFor(() => expect(screen.getByText("To buy")).toBeTruthy());
+  });
+});
+
+describe("TaskListScreen filter (spec 2026-12-03)", () => {
+  const salon: PlaceView = { id: crypto.randomUUID(), name: "Salon", color: 1 };
+  const kuchnia: PlaceView = { id: crypto.randomUUID(), name: "Kuchnia", color: 4 };
+  const pipes: SubtaskView = {
+    id: crypto.randomUUID(),
+    title: "Wymienić rury",
+    description: null,
+    estimate: null,
+    completed: false,
+    important: false,
+    urgent: false,
+    places: [],
+    pendingPurchases: [],
+    requiresPurchase: false,
+    position: "a0",
+  };
+  const tiles = view("Płytki w salonie", { places: [salon], position: "a0" });
+  const sink = view("Zlew", { places: [kuchnia], position: "a1", subtasks: [pipes] });
+  const paint = view("Malowanie", { position: "a2" });
+  const tickUrl = (taskId: string, placeId: string) => `/api/tasks/${taskId}/places/${placeId}`;
+  const titles = () =>
+    rows()
+      .filter((row) => row.closest('ul[aria-label="Tasks"] > li ul') === null)
+      .map((row) => row.querySelector('[data-slot="task-title"]')?.textContent);
+  const chips = () => screen.queryByRole("group", { name: "Filter by place" });
+  const chip = (name: string) => within(chips()!).getByRole("button", { name });
+  const search = () => screen.getByLabelText<HTMLInputElement>("Search titles");
+  const status = () => document.querySelector('[data-slot="task-filter"] [aria-live]')?.textContent;
+  const handles = () => screen.queryAllByRole("button", { name: /^Move “/ });
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    serverPlaces = [salon, kuchnia];
+    serverTasks = [tiles, sink, paint];
+  });
+
+  async function renderWithPlaces() {
+    const harness = renderScreen();
+    await screen.findByText("Zlew");
+    await waitFor(() => expect(chips()).not.toBeNull());
+    return harness;
+  }
+
+  it("puts the filter between future expenses and quick add, with one chip per place", async () => {
+    await renderWithPlaces();
+    const filterRoot = document.querySelector('[data-slot="task-filter"]')!;
+    const summary = document.querySelector('[data-slot="future-expenses"]')!;
+    const quickAddRoot = document.querySelector('[data-slot="quick-add"]')!;
+    expect(
+      summary.compareDocumentPosition(filterRoot) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      filterRoot.compareDocumentPosition(quickAddRoot) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      within(chips()!)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Salon", "Kuchnia"]);
+    expect(status()).toBe("");
+  });
+
+  it("narrows the list by place and says the total still covers the whole list", async () => {
+    await renderWithPlaces();
+    const total = document.querySelector('[data-slot="future-expenses"]')!.textContent;
+
+    await click(chip("Kuchnia"));
+    expect(titles()).toEqual(["Zlew"]);
+    expect(status()).toBe("Showing 1 of 3 tasks. The total covers the whole list.");
+    expect(document.querySelector('[data-slot="future-expenses"]')!.textContent).toBe(total);
+
+    await click(chip("Salon"));
+    expect(titles()).toEqual(["Płytki w salonie", "Zlew"]);
+  });
+
+  it("searches titles ignoring diacritics, and a subtask matches through its task's place", async () => {
+    await renderWithPlaces();
+    type(search(), "PLYTKI");
+    expect(titles()).toEqual(["Płytki w salonie"]);
+
+    type(search(), "rury");
+    await click(chip("Kuchnia"));
+    expect(titles()).toEqual(["Zlew"]);
+    await click(screen.getByRole("button", { name: "Zlew" }));
+    expect(
+      within(screen.getByRole("list", { name: "Subtasks of “Zlew”" }))
+        .getAllByRole("listitem")
+        .map((item) => item.querySelector('[data-slot="task-title"]')?.textContent),
+    ).toEqual(["Wymienić rury"]);
+  });
+
+  it("asks before completing hidden open subtasks while a search is active", async () => {
+    const hidden = {
+      ...pipes,
+      id: crypto.randomUUID(),
+      title: "Uszczelnić odpływ",
+      position: "a1",
+    };
+    serverTasks = [{ ...sink, subtasks: [{ ...pipes, completed: true }, hidden] }];
+    await renderWithPlaces();
+    type(search(), "rury");
+
+    await click(screen.getByRole("button", { name: "Zlew" }));
+    const subtasks = within(screen.getByRole("list", { name: "Subtasks of “Zlew”" }));
+    expect(subtasks.getByText(pipes.title)).toBeDefined();
+    expect(subtasks.queryByText(hidden.title)).toBeNull();
+
+    await click(screen.getByRole("checkbox", { name: "Complete “Zlew”" }));
+    expect(
+      await screen.findByRole("alertdialog", { name: "Complete “Zlew” and its open subtask?" }),
+    ).toBeDefined();
+    expect(calls("PUT", `${taskUrl(sink.id)}/completion`)).toHaveLength(0);
+  });
+
+  it("includes purchases from hidden subtasks in the parent delete confirmation", async () => {
+    const seal = { id: crypto.randomUUID(), title: "Uszczelka" };
+    const hidden = {
+      ...pipes,
+      id: crypto.randomUUID(),
+      title: "Uszczelnić odpływ",
+      position: "a1",
+      pendingPurchases: [seal],
+      requiresPurchase: true,
+    };
+    serverTasks = [{ ...sink, subtasks: [pipes, hidden], requiresPurchase: true }];
+    handlers.set(`DELETE ${taskUrl(sink.id)}`, () => {
+      serverTasks = [];
+      return ok(null);
+    });
+    await renderWithPlaces();
+    type(search(), "rury");
+
+    openMenu("Zlew");
+    await choose("Delete");
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Delete “Zlew” and its 2 subtasks?",
+    });
+    expect(dialog.textContent).toContain("It also deletes 1 unbought purchase: Uszczelka.");
+    await click(within(dialog).getByRole("button", { name: "Delete task" }));
+    expect(sent("DELETE", taskUrl(sink.id))).toEqual({ purchaseIds: [seal.id] });
+  });
+
+  it("recalculates shown rows when one of several selected places is deleted", async () => {
+    const { client } = await renderWithPlaces();
+    await click(chip("Salon"));
+    await click(chip("Kuchnia"));
+
+    serverPlaces = [kuchnia];
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.places() }));
+    await waitFor(() => expect(within(chips()!).getAllByRole("button")).toHaveLength(1));
+    expect(titles()).toEqual(["Zlew"]);
+  });
+
+  it("shows an empty state when nothing matches; its “Clear filter” lists everything again", async () => {
+    await renderWithPlaces();
+    await click(chip("Salon"));
+    type(search(), "rury");
+    expect(screen.getByText("No task matches the filter.")).toBeDefined();
+    expect(list()).toBeNull();
+
+    const empty = document.querySelector<HTMLElement>('[data-slot="empty-state"]')!;
+    await click(within(empty).getByRole("button", { name: "Clear filter" }));
+    expect(titles()).toEqual(["Płytki w salonie", "Zlew", "Malowanie"]);
+    expect(document.activeElement).toBe(search());
+    expect(chip("Salon").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("keeps a shown row whose place was unticked until the filter changes", async () => {
+    handlers.set(`DELETE ${tickUrl(sink.id, kuchnia.id)}`, () => saved({ ...sink, places: [] }));
+    await renderWithPlaces();
+    await click(chip("Kuchnia"));
+
+    openMenu("Zlew");
+    await choose("Places…");
+    const picker = within(document.querySelector<HTMLElement>('[data-slot="place-picker"]')!);
+    await click(picker.getByRole("checkbox", { name: "Kuchnia" }));
+    await waitFor(() => expect(calls("GET", TASKS_URL)).toHaveLength(2));
+    expect(titles()).toEqual(["Zlew"]);
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await click(chip("Kuchnia"));
+    await click(chip("Kuchnia"));
+    expect(screen.getByText("No task matches the filter.")).toBeDefined();
+  });
+
+  it("lists a task added while the filter is on, even when it does not match", async () => {
+    handlers.set(`POST ${TASKS_URL}`, () => created(view("Lustro", { position: "a3" })));
+    await renderWithPlaces();
+    await click(chip("Salon"));
+
+    type(titleField(), "Lustro");
+    await click(quickAdd().getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(calls("GET", TASKS_URL)).toHaveLength(2));
+    expect(titles()).toEqual(["Płytki w salonie", "Lustro"]);
+    expect(status()).toBe("Showing 2 of 4 tasks. The total covers the whole list.");
+  });
+
+  it("drops a selected place deleted elsewhere; with nothing left the filter is off", async () => {
+    const { client } = await renderWithPlaces();
+    await click(chip("Salon"));
+    expect(handles()).toEqual([]);
+
+    serverPlaces = [kuchnia];
+    await act(() => client.invalidateQueries({ queryKey: queryKeys.places() }));
+    await waitFor(() => expect(within(chips()!).getAllByRole("button")).toHaveLength(1));
+    expect(titles()).toEqual(["Płytki w salonie", "Zlew", "Malowanie"]);
+    expect(handles()).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "Clear filter" })).toBeNull();
+  });
+
+  it("shows only the search field without places, or when the places fail to load", async () => {
+    serverPlaces = [];
+    renderScreen();
+    await screen.findByText("Zlew");
+    expect(chips()).toBeNull();
+    expect(search()).toBeDefined();
+    cleanup();
+
+    handlers.set("GET /api/places", () => fail(500, "internal_error", "Something went wrong"));
+    renderScreen();
+    await screen.findByText("Zlew");
+    await waitFor(() => expect(calls("GET", "/api/places").length).toBeGreaterThan(0));
+    expect(chips()).toBeNull();
   });
 });

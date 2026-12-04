@@ -31,6 +31,108 @@
   --background-color-place-9: var(--color-place-9);
   --background-color-place-10: var(--color-place-10);
 
+  /* Task filter chips (decision X2): the place colour over whatever surface the chip sits on. */
+  --background-color-place-fill-1: color-mix(
+    in srgb,
+    var(--color-place-1) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-2: color-mix(
+    in srgb,
+    var(--color-place-2) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-3: color-mix(
+    in srgb,
+    var(--color-place-3) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-4: color-mix(
+    in srgb,
+    var(--color-place-4) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-5: color-mix(
+    in srgb,
+    var(--color-place-5) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-6: color-mix(
+    in srgb,
+    var(--color-place-6) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-7: color-mix(
+    in srgb,
+    var(--color-place-7) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-8: color-mix(
+    in srgb,
+    var(--color-place-8) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-9: color-mix(
+    in srgb,
+    var(--color-place-9) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-10: color-mix(
+    in srgb,
+    var(--color-place-10) var(--place-chip-fill),
+    transparent
+  );
+  --background-color-place-fill-pressed-1: color-mix(
+    in srgb,
+    var(--color-place-1) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-2: color-mix(
+    in srgb,
+    var(--color-place-2) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-3: color-mix(
+    in srgb,
+    var(--color-place-3) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-4: color-mix(
+    in srgb,
+    var(--color-place-4) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-5: color-mix(
+    in srgb,
+    var(--color-place-5) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-6: color-mix(
+    in srgb,
+    var(--color-place-6) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-7: color-mix(
+    in srgb,
+    var(--color-place-7) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-8: color-mix(
+    in srgb,
+    var(--color-place-8) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-9: color-mix(
+    in srgb,
+    var(--color-place-9) var(--place-chip-fill-pressed),
+    transparent
+  );
+  --background-color-place-fill-pressed-10: color-mix(
+    in srgb,
+    var(--color-place-10) var(--place-chip-fill-pressed),
+    transparent
+  );
+
   /* Colour: text */
   --text-color-primary: var(--color-text-primary);
   --text-color-muted: var(--color-text-muted);
@@ -44,6 +146,17 @@
   --border-color-action: var(--color-action-primary);
   --border-color-action-hover: var(--color-action-primary-hover);
   --border-color-danger: var(--color-text-danger); /* K3: same value as error text */
+  /* Task filter chips (decision X2): each place colour reaches 3:1 on bg-list. */
+  --border-color-place-1: var(--color-place-1);
+  --border-color-place-2: var(--color-place-2);
+  --border-color-place-3: var(--color-place-3);
+  --border-color-place-4: var(--color-place-4);
+  --border-color-place-5: var(--color-place-5);
+  --border-color-place-6: var(--color-place-6);
+  --border-color-place-7: var(--color-place-7);
+  --border-color-place-8: var(--color-place-8);
+  --border-color-place-9: var(--color-place-9);
+  --border-color-place-10: var(--color-place-10);
   --outline-color-focus: var(--color-focus-ring);
   --accent-color-action: var(--color-action-primary);
 

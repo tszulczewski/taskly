@@ -375,7 +375,7 @@ export const catalog: CatalogEntry[] = [
     title: "Product/Places/Place tag",
     summary: "A colour dot and the place's name.",
     when: "The meta line of a row; next to a place in the picker.",
-    whenNot: "Choosing places (PlacePicker); markers; filtering (not in version 1).",
+    whenNot: "Choosing places (PlacePicker); markers; filtering (TaskFilter).",
   },
   {
     name: "Place picker",
@@ -394,6 +394,15 @@ export const catalog: CatalogEntry[] = [
     summary: "One of the ten place colours; any can be chosen, colours repeat (D26).",
     when: "Editing a place's colour; any of the ten, also one in use (D26).",
     whenNot: "Creating a place (the app picks the colour); any colour outside the ten.",
+  },
+  {
+    name: "Task filter",
+    group: "Product · Places",
+    imports: ["TaskFilter"],
+    title: "Product/Places/Task filter",
+    summary: "Place chips and a title search that narrow the task list (decision X2).",
+    when: "Once, on the task list, between future expenses and quick add.",
+    whenNot: "Showing a row's places (PlaceTag); filtering any other list; filtering the total.",
   },
   {
     name: "Future expenses",

@@ -77,11 +77,11 @@ Puts a row's less frequent actions behind one “…” button, so the row shows
 
 ## 9. Responsive
 
-| Width  | Behaviour                                                                                                                                                            | Source          |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 320px  | The panel aligns to the trigger's end, keeps the page gutter free at the screen edges and is never wider than the space left (`max-w-overlay`), so long labels wrap. | D3, WCAG 1.4.10 |
-| 768px  | Same; at most `layout-measure` wide.                                                                                                                                 | —               |
-| 1440px | Same.                                                                                                                                                                | —               |
+| Width  | Behaviour                                                                                                                                                                                                                                                                                        | Source          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| 320px  | The panel aligns to the trigger's end, keeps the page gutter free at the screen edges and is never wider than the space left (`max-w-overlay`), so long labels wrap. Nor is it taller than the space above or below the trigger (`max-h-overlay`): on a short window a long menu scrolls inside. | D3, WCAG 1.4.10 |
+| 768px  | Same; at most `layout-measure` wide.                                                                                                                                                                                                                                                             | —               |
+| 1440px | Same.                                                                                                                                                                                                                                                                                            | —               |
 
 <Story of={Stories.Narrow320} />
 

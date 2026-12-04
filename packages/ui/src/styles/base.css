@@ -59,6 +59,14 @@ html:has([data-slot="app-shell"] > nav[data-placement="bottom"]) {
   outline-offset: var(--focus-ring-offset-field);
 }
 
+/* A pressed toggle chip draws a thicker border; the negative margin keeps its neighbours and its
+   text where they were, so pressing does not shift the row (task filter, decision X2). Not named
+   `border-*`: tailwind-merge would take it for a border colour and drop the place colour. */
+@utility pressed-frame {
+  border-width: var(--border-width-pressed);
+  margin: calc(var(--border-width) - var(--border-width-pressed));
+}
+
 /* Disabled controls (R02 code, K3). WCAG 1.4.3 exempts inactive components from contrast. */
 @utility opacity-disabled {
   opacity: var(--opacity-disabled);
@@ -90,6 +98,12 @@ html:has([data-slot="app-shell"] > nav[data-placement="bottom"]) {
    (collisionPadding, D3), so on a 320px screen long labels wrap (WCAG 1.4.10). */
 @utility max-w-overlay {
   max-width: min(var(--layout-text-measure), var(--radix-popper-available-width));
+}
+
+/* Nor taller than the space Radix measures above or below the trigger: a long row menu opened
+   mid-screen on a short window scrolls inside instead of leaving the screen (D3, spec 2026-12-03). */
+@utility max-h-overlay {
+  max-height: var(--radix-popper-available-height);
 }
 
 /* A popover never taller than the space Radix measures on its side (gutter already left free,
