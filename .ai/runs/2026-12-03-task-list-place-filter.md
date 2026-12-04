@@ -100,3 +100,10 @@ PR: #124
 - Screenshots of the Task filter stories (light and dark) taken from the built Storybook for the PR.
 - `om-auto-review-pr` not run: the owner reviews PRs themselves (no review agents).
 
+
+## Resume 2026-12-04: `om-auto-fix-pr` (owner-invoked)
+
+- The owner ran `/om-auto-fix-pr 124`. Main was already merged in (`28c7103`), and the PR had no conflicts.
+- `om-auto-review-pr --autofix` re-reviewed the changes since the last approved head `1b63566` (chip fill, `ace93e6`, `7516e85`). It found no blockers, majors or minors, and no reviewer asks were left open. One nit was declined with a reason: Tailwind adds an opaque `var(--color-place-N)` fallback for browsers without `color-mix`. Every browser Tailwind v4 supports has `color-mix`, so that fallback never applies.
+- Local gate at `7516e85`: format:check, lint, check:agents, test:env-scripts, typecheck, `npm test` (1593 tests, 100%), build and audit all passed. The built CSS has `bg-place-fill-N` behind `@supports (color: color-mix(...))`. `test:integration` was skipped locally (no Docker); CI's Testcontainers job passed it on `7516e85`.
+- CI: every GitHub Actions job passed on `7516e85`. The SonarCloud automatic analysis failed on SonarCloud's side: check conclusion `cancelled`, quality gate OK, 0 issues. GitHub returns 404 when anyone but the SonarCloud app re-requests its check. This commit re-triggers the analysis.
