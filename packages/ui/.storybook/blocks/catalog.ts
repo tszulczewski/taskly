@@ -219,7 +219,8 @@ export const catalog: CatalogEntry[] = [
     group: "Product · App shell",
     imports: ["AppShell", "AppHeader"],
     title: "Product/App shell/App shell",
-    summary: "A quiet top bar and one centred column around every signed-in page.",
+    summary:
+      "A quiet top bar, one centred column and the page links (a bottom bar on phones) around every signed-in page.",
     when: "Every signed-in page.",
     whenNot: "Sign-in and sign-up (AuthCard); side bars or panels.",
   },

@@ -15,6 +15,20 @@
   }
 }
 
+/* Keep browser-scrolled controls clear of the bars and their viewport insets. */
+html:has([data-slot="app-shell"]) {
+  /* The theme switch has two border edges, and the header has one divider. */
+  scroll-padding-top: calc(
+    var(--safe-area-top) + var(--control-height) + 2 * var(--space-inline) + 3 * var(--border-width)
+  );
+}
+
+html:has([data-slot="app-shell"] > nav[data-placement="bottom"]) {
+  @variant max-wide {
+    scroll-padding-bottom: var(--bottom-nav-area);
+  }
+}
+
 /* Motion durations come from tokens only (Luki 8); the utilities pick them up. */
 @utility duration-quick {
   transition-duration: var(--motion-duration-quick);

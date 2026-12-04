@@ -185,46 +185,84 @@ describe("AppShell", () => {
   });
 });
 
-describe("AppHeader page links (spec E04)", () => {
-  const header = (props: Partial<Parameters<typeof AppHeader>[0]> = {}) =>
-    render(
-      <AppHeader
-        theme="dark"
-        onThemeChange={vi.fn()}
-        onSignOut={vi.fn()}
-        onSignOutOtherDevices={vi.fn()}
-        {...props}
-      />,
-    );
+describe("page links (spec E04, issue 121)", () => {
+  const props = {
+    theme: "dark" as const,
+    onThemeChange: vi.fn(),
+    onSignOut: vi.fn(),
+    onSignOutOtherDevices: vi.fn(),
+  };
+  const navs = () => screen.queryAllByRole("navigation");
+  const placement = (nav: HTMLElement) => nav.dataset.placement;
 
   it("shows no page links without a current page", () => {
-    header();
-    expect(screen.queryByRole("navigation")).toBeNull();
-    expect(screen.getByText("Taskly").className).not.toContain("hidden");
-  });
-
-  it("links both pages and marks the current one", () => {
-    header({ current: "shopping" });
-    const nav = screen.getByRole("navigation", { name: "Pages" });
-    const tasks = within(nav).getByRole("link", { name: "Tasks" });
-    const shopping = within(nav).getByRole("link", { name: "Shopping" });
-    expect(tasks.getAttribute("href")).toBe("/");
-    expect(tasks.getAttribute("aria-current")).toBeNull();
-    expect(shopping.getAttribute("href")).toBe("/shopping");
-    expect(shopping.getAttribute("aria-current")).toBe("page");
-    // Below 640px the links name the app's two places instead of its name.
-    expect(screen.getByText("Taskly").className).toContain("hidden");
-  });
-
-  it("renders the app's router link and the Polish names", () => {
-    const RouterLink = ({ href, ...props }: ComponentProps<"a">) => (
-      <a data-router="yes" href={href} {...props} />
+    render(
+      <AppShell {...props}>
+        <h1>Tasks</h1>
+      </AppShell>,
     );
-    header({ current: "tasks", linkComponent: RouterLink, text: plAppHeaderText });
-    const tasks = screen.getByRole("link", { name: "Zadania" });
-    expect(tasks.dataset.router).toBe("yes");
-    expect(tasks.getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("navigation", { name: "Strony" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Zakupy" })).toBeTruthy();
+    expect(navs()).toEqual([]);
+    expect(screen.getByText("Taskly").className).not.toContain("hidden");
+    expect(screen.getByRole("main").className).toContain("pb-section");
+    expect(screen.getByRole("main").className).not.toContain("pb-clear-bottom-nav");
+  });
+
+  it("puts the links in the top bar from 640px and in a bottom bar below it", () => {
+    render(
+      <AppShell {...props} current="shopping">
+        <h1>Shopping</h1>
+      </AppShell>,
+    );
+    const [top, bottom] = navs() as [HTMLElement, HTMLElement];
+    expect(top.closest("header")).toBeTruthy();
+    expect(placement(top)).toBe("top");
+    expect(top.className).toContain("hidden");
+    expect(top.className).toContain("wide:flex");
+    expect(bottom.closest("header")).toBeNull();
+    expect(placement(bottom)).toBe("bottom");
+    expect(bottom.className).toContain("wide:hidden");
+    expect(bottom.className).toContain("pb-safe-bottom");
+    // The column ends above the bottom bar on phones, as usual from 640px.
+    expect(screen.getByRole("main").className).toContain("pb-clear-bottom-nav wide:pb-section");
+    // The app name stays in the bar at every width.
+    expect(screen.getByText("Taskly").className).not.toContain("hidden");
+    for (const nav of [top, bottom]) {
+      expect(nav.getAttribute("aria-label")).toBe("Pages");
+      const tasks = within(nav).getByRole("link", { name: "Tasks" });
+      const shopping = within(nav).getByRole("link", { name: "Shopping" });
+      expect(tasks.getAttribute("href")).toBe("/");
+      expect(tasks.getAttribute("aria-current")).toBeNull();
+      expect(tasks.className).toContain("text-muted");
+      expect(shopping.getAttribute("href")).toBe("/shopping");
+      // Marked without colour too: the accent line and aria-current.
+      expect(shopping.getAttribute("aria-current")).toBe("page");
+      expect(shopping.className).toContain("after:bg-action");
+      expect(shopping.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    }
+  });
+
+  it("renders the app's router link and the Polish names in both bars", () => {
+    const RouterLink = ({ href, ...rest }: ComponentProps<"a">) => (
+      <a data-router="yes" href={href} {...rest} />
+    );
+    render(
+      <AppShell {...props} current="tasks" linkComponent={RouterLink} text={plAppHeaderText}>
+        <h1>Zadania</h1>
+      </AppShell>,
+    );
+    const links = screen.getAllByRole("link", { name: "Zadania" });
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      expect(link.dataset.router).toBe("yes");
+      expect(link.getAttribute("aria-current")).toBe("page");
+    }
+    expect(screen.getAllByRole("navigation", { name: "Strony" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Zakupy" })).toHaveLength(2);
+  });
+
+  it("links the pages in a header used on its own, from 640px", () => {
+    render(<AppHeader {...props} current="tasks" />);
+    expect(navs().map(placement)).toEqual(["top"]);
+    expect(screen.getByRole("link", { name: "Tasks" }).getAttribute("aria-current")).toBe("page");
   });
 });

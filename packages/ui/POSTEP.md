@@ -105,7 +105,7 @@ Decyzje podjęte w tym zadaniu (product owner, 2026-10-21; wszystkie propozycje 
 - **P1:** komponenty produktu jako czysto prezentacyjne w `packages/ui/src/product/<epik>/`: propsy na wejściu, callbacki na wyjściu, bez `fetch`, bez reguł domeny, bez importu `@taskly/core`, kwoty przychodzą sformatowane. `app` owija je hookami TanStack Query. Wyjątek trzeba dopisać do standardów §5 (`.ai/docs/engineering-standards.md`). Symulowanie API w stories przez asynchroniczne handlery w propsach, bez MSW.
 - **P2:** obowiązuje Luki 6 i R02.1: opis zadania widać dopiero po rozwinięciu wiersza, akcje wiersza są w menu „…”. Spec E01 (UI/UX) poprawić osobno.
 - **P3:** wariant A, bez nowych tokenów: przycisk usuwania to przycisk drugorzędny z tekstem `color-text-danger`; alert błędu to `color-surface-raised` z tekstem `color-text-danger`. Bez kolorów sukcesu, ostrzeżenia i informacji.
-- **P4:** nie budujemy: Avatar, Tabs, Toast, StatusBadge, Select, Switch, zwykły Dialog, wzorzec „lista z filtrami”; trafiają do „What is missing” z uzasadnieniem. Przełącznik motywu to dwupozycyjna grupa radio (RadioGroup zostaje jako prymityw). Tooltip tylko jako dodatkowy podpis przycisków-ikon; nazwa dostępna zawsze w `aria-label`.
+- **P4:** (dolna nawigacja na telefonie zbudowana 2026-12-03, Y1, etap 13) nie budujemy: Avatar, Tabs, Toast, StatusBadge, Select, Switch, zwykły Dialog, wzorzec „lista z filtrami”; trafiają do „What is missing” z uzasadnieniem. Przełącznik motywu to dwupozycyjna grupa radio (RadioGroup zostaje jako prymityw). Tooltip tylko jako dodatkowy podpis przycisków-ikon; nazwa dostępna zawsze w `aria-label`.
 - **P5:** stories domyślnie po angielsku (teksty ze speców), plus story „Polish” przy komponentach z tekstem. Ton z Luki 5 w obu językach.
 
 ## Etap 1: co powstało (2026-10-21)
@@ -286,9 +286,9 @@ Etap 3 dzielę na partie według epików, jak etap 2: 1) logowanie i powłoka, 2
 
 ### Partia 1: propozycje E1–E12 (rozstrzygnięte przez product ownera 2026-10-22)
 
-E1: bez dolnej nawigacji w wersji 1. E11: dodać link „Sign in” na stronie rejestracji (zrobione: `SignUpForm` ma wymagany `signInHref`). Pozostałe przyjęte.
+E1: bez dolnej nawigacji w wersji 1 (zastąpione 2026-12-03 przez Y1, etap 13). E11: dodać link „Sign in” na stronie rejestracji (zrobione: `SignUpForm` ma wymagany `signInHref`). Pozostałe przyjęte.
 
-- **E1.** Bez dolnej nawigacji na telefonie w wersji 1. P07 mówi „tyle pozycji, ile miejsc ma wersja 1”, a wersja 1 ma jeden ekran (lista z linią przyszłych wydatków), więc pasek z jedną pozycją nic nie daje. Wraca, gdy dojdzie drugi ekran.
+- **E1.** Bez dolnej nawigacji na telefonie w wersji 1. P07 mówi „tyle pozycji, ile miejsc ma wersja 1”, a wersja 1 ma jeden ekran (lista z linią przyszłych wydatków), więc pasek z jedną pozycją nic nie daje. Wraca, gdy dojdzie drugi ekran. **Zastąpione 2026-12-03 przez Y1 (etap 13, #121): drugi ekran to `/shopping`.**
 - **E2.** Walidacja po opuszczeniu pola tylko wtedy, gdy użytkownik coś wpisał (przejście Tabem przez puste pole nie pokazuje błędu); pokazany błąd znika, gdy wartość staje się poprawna.
 - **E3.** Treści błędów pól logowania i rejestracji w stories to przykłady („Enter your email address.”, „Use at least 10 characters.”). Spec ustala tylko podpowiedź hasła, a prawdziwe komunikaty przyjdą ze schematów `signInInput` / `signUpInput`.
 - **E4.** Po sukcesie przycisk zostaje zajęty („Signing in…”, „Creating account…”), aż aplikacja zmieni stronę; ponowne wysłanie jest niemożliwe.
@@ -968,7 +968,27 @@ Product owner po codziennym używaniu wersji 1 przeoczał „Add places” w lin
 - Kod: `text-action.tsx` (`variant`), `TaskRow` („Add places” jako `variant="chip"` z „+”), testy jednostkowe i test przeglądarkowy miejsc.
 - Storybook: historie Text action (wariant chip w Variants, States, Do and don't) i Task row, strony MDX Text action and link oraz Task row.
 
-## Etap 13: filtr listy zadań (2026-12-03)
+## Etap 13: dolna nawigacja na telefonie i linki w stylu zakładek (#121, 2026-12-03)
+
+Product owner porównał aplikację z prototypem R02 i źle mu się czytały linki „Zadania” i „Zakupy” w górnym pasku: zwykłe podkreślone linki, a bieżąca strona traciła wyróżnienie zamiast je dostawać.
+
+### Decyzja Y1 (przyjęta przez product ownera 2026-12-03, w zgłoszeniu #121)
+
+- **Zastępuje E1** („bez dolnej nawigacji w wersji 1”, wraca przy drugim ekranie): drugi ekran to `/shopping` (E04), więc poniżej 640 px nawigacja jest dolnym paskiem z dwiema pozycjami, ikona nad podpisem, bieżąca z linią akcentu u góry i `aria-current="page"` (R02.11, P07).
+- **Zastępuje A9 ze specu E04 na telefonie:** poniżej 640 px górny pasek nie ma linków, tylko nazwę, przełącznik motywu i „Wyloguj się” (ikona). Od 640 px linki zostają w górnym pasku, ale w stylu `.tab` z R02: ikona i podpis, bieżąca z linią akcentu 3 px na linii pod paskiem i `aria-current`, pozostałe wyciszone.
+- **Zmienia wiersz P4 o dolnej nawigacji:** dolny pasek przestaje być na liście „nie budujemy”. Zakładki (Tabs) dalej nie: to linki do stron, nie zakładki ARIA. Licznika przy pozycji (R02) nie ma (pytanie otwarte, domyślnie bez).
+- Jeden krój (Q4), oba motywy; górny pasek przyklejony u góry z linią pod spodem; treść kończy się nad dolnym paskiem, także nad paskiem domowym iPhone'a (`viewport-fit=cover`, `env(safe-area-inset-*)`).
+- Przycisków i kart (`Button`, `Surface`) nie zmieniamy: różnicę względem R02 robił brak filtra miejsc (#122).
+
+### Wdrożenie
+
+- Tokeny: `--nav-indicator-size` (3 px), `--bottom-nav-height` (56 px), `--safe-area-top/bottom/left/right`, `--layer-bar`; w `theme.css` `h-indicator`, `h-bottom-nav`, `pt-safe-top`, `pb-safe-bottom`, `pl-safe-left`, `pr-safe-right`, `pb-clear-bottom-nav`, `z-bar`.
+- Kod: nowy `page-nav.tsx` (`PageNav`, `placement="top" | "bottom"`, `AppPage` przeniesiony z `app-header.tsx`), `AppHeader` (przyklejony, nazwa zawsze widoczna, linki od 640 px), `AppShell` (`isolate`, dolny pasek przy `current`, dolny odstęp kolumny), `viewport` na stronach z powłoką (Zadania i Zakupy).
+- `isolate` na powłoce: oba paski są nad treścią strony (`z-bar`), a menu, podpowiedzi, popovery i okna dialogowe, renderowane w portalu za powłoką, zostają nad paskami bez własnego `z-index`.
+- Storybook: historie App shell (With Pages, With Pages Polish w ramce, bo pasek jest przyklejony do dołu ekranu), strony MDX App shell, What is missing, How to choose, Spacing and layout, epiki E04, E05 i Sign in.
+- `.ai/docs/design-system.md` i `.ai/design/reference.md` (R02.11) zgodne z Y1.
+
+## Etap 14: filtr listy zadań (2026-12-03)
 
 Product owner porównał aplikację z prototypem R02: brakowało mu filtrowania po pokojach, a potem wyszukiwania po tytułach. Spec `.ai/specs/implemented/2026-12-03-task-list-place-filter.md` (zatwierdzony przez product ownera 2026-12-03).
 

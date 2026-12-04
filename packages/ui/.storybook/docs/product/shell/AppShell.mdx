@@ -9,7 +9,7 @@ import * as Stories from "./AppShell.stories";
 
 ## 1. What it is for
 
-Frames every signed-in page with a quiet top bar and one centred column, so the list is the only thing that asks for attention.
+Frames every signed-in page with a quiet top bar, one centred column and the links to the two pages, so the list is the only thing that asks for attention.
 
 <Story of={Stories.Playground} />
 
@@ -28,15 +28,15 @@ Frames every signed-in page with a quiet top bar and one centred column, so the 
 
 | Part           | Required | Notes                                                                                                                                   |
 | -------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Top bar        | yes      | `<header>` with a 1px `color-border-divider` line under it (tokens: "line under the top bar")                                           |
-| App name       | yes      | "Taskly", strong body text; with the page links, shown from 640px only (spec E04)                                                       |
-| Page links     | optional | With `current`: "Tasks" and "Shopping" as `Link`s, the current one plain with `aria-current` (spec E04, A9)                             |
+| Top bar        | yes      | `<header>`, sticky at the top, with a 1px `color-border-divider` line under it (tokens: "line under the top bar"; issue 121)            |
+| App name       | yes      | "Taskly", strong body text, at every width (issue 121)                                                                                  |
+| Page links     | optional | With `current`: "Tasks" and "Shopping", icon and name; the current one with a 3px accent line and `aria-current` (spec E04, issue 121)  |
 | Theme toggle   | yes      | `ThemeToggle`                                                                                                                           |
 | Sign out       | yes      | Ghost `Button` opening a `Menu`: "Sign out of this device", "Sign out of other devices" (#78); an icon below 640px, the word from 640px |
 | Sign-out error | optional | `Alert` under the bar: "Could not sign out. Try again." (decision E7)                                                                   |
 | Column         | yes      | `<main>`, at most `layout-content-max-width` 980px, page gutter, `space-page-top` (P01)                                                 |
 
-No bottom navigation on phones in version 1: it would have one item, because version 1 has one screen (P07; owner decision E1).
+The page links are in the top bar from 640px, tab-style (R02 `.tab`): muted, the current one in primary text with the accent line on the line under the bar. Below 640px they move to a bar fixed at the foot of the screen (`border-t` divider, `bottom-nav-height` 56px plus the iPhone home indicator), icon over name, the accent line on top (R02.11, P07; issue 121 superseded decision E1). They are links, not ARIA tabs (P4).
 
 ## 5. Variants
 
@@ -46,14 +46,17 @@ None. `AppHeader` is exported on its own for pages that need only the bar.
 
 No hover, focus or pressed look of its own, so no state matrix here: those states belong to the parts it is built from, and their matrices show them: [Button](?path=/story/primitives-button--states), [Theme toggle](?path=/story/product-app-shell-theme-toggle--states) (decision M1).
 
-| State                            | What the user sees                                                             | Story                         | Source           |
-| -------------------------------- | ------------------------------------------------------------------------------ | ----------------------------- | ---------------- |
-| Signed in                        | Bar and column.                                                                | Playground                    | spec AppHeader   |
-| Signing out                      | "Sign out" shows the spinner, `aria-busy`.                                     | Playground                    | spec             |
-| Sign-out failed                  | Alert under the bar; the button works again; nothing claims sign-out.          | Sign Out Failed               | spec, Edge cases |
-| Other devices signed out         | Nothing new (success → nothing); the button works again.                       | Sign Out Other Devices        | #78, T-06        |
-| This session already ended       | As after a sign-out: the spinner stays and the app goes to `/sign-in` (a 401). | Session Ended                 | spec, Edge cases |
-| Signing out other devices failed | Alert under the bar: "Could not sign out other devices. Try again."            | Sign Out Other Devices Failed | #78              |
+| State                            | What the user sees                                                             | Story                         | Source              |
+| -------------------------------- | ------------------------------------------------------------------------------ | ----------------------------- | ------------------- |
+| Signed in                        | Bar and column.                                                                | Playground                    | spec AppHeader      |
+| On a page                        | The page links, the current one marked by the accent line and `aria-current`.  | With Pages                    | spec E04, issue 121 |
+| Signing out                      | "Sign out" shows the spinner, `aria-busy`.                                     | Playground                    | spec                |
+| Sign-out failed                  | Alert under the bar; the button works again; nothing claims sign-out.          | Sign Out Failed               | spec, Edge cases    |
+| Other devices signed out         | Nothing new (success → nothing); the button works again.                       | Sign Out Other Devices        | #78, T-06           |
+| This session already ended       | As after a sign-out: the spinner stays and the app goes to `/sign-in` (a 401). | Session Ended                 | spec, Edge cases    |
+| Signing out other devices failed | Alert under the bar: "Could not sign out other devices. Try again."            | Sign Out Other Devices Failed | #78                 |
+
+<Story of={Stories.WithPages} />
 
 <Story of={Stories.SignOutFailed} />
 
@@ -61,8 +64,9 @@ No hover, focus or pressed look of its own, so no state matrix here: those state
 
 ## 7. Behaviour and accessibility
 
-- Landmarks: `banner` (the bar) and `main`. The page heading is the `h1` inside `main`, not the app name: one per page, `text-heading font-strong`, naming what the page shows (the list's name), as in Product / Tasks / Screens.
-- Tab order: theme toggle → Sign out → page content. "Sign out" is a menu button (`aria-haspopup="menu"`): Enter, Space or a click opens it with focus on the first item; Escape closes it and returns focus. While a sign-out runs it shows the spinner and opens nothing.
+- Landmarks: `banner` (the bar), `main`, and with `current` a `navigation` named "Pages" (only one of the two is shown at a time; the other is `display: none`). The page heading is the `h1` inside `main`, not the app name: one per page, `text-heading font-strong`, naming what the page shows (the list's name), as in Product / Tasks / Screens.
+- Tab order: page links (from 640px) → theme toggle → Sign out → page content → page links (bottom bar, below 640px). The current page is not told by colour alone: the accent line and `aria-current="page"` carry it (WCAG 1.4.1).
+- Stacking: the shell is `isolate`; both bars sit over the scrolling page (`z-bar`), and menus, tooltips, popovers and dialogs, portalled after the shell, stay above them. "Sign out" is a menu button (`aria-haspopup="menu"`): Enter, Space or a click opens it with focus on the first item; Escape closes it and returns focus. While a sign-out runs it shows the spinner and opens nothing.
 - Why a menu, not a second button: two text buttons and the theme icons do not fit one row at 320px (E10). Signing out everywhere is rare; this device stays one menu choice away.
 - The sign-out failures are announced (`role="alert"`). Signing out other devices says nothing when it works, as every success (design system, "If … then use …"): the menu closes and the button is ready again. Covered by the Sign Out Failed, Sign Out Other Devices and Sign Out Other Devices Failed tests. When this session already ended, the button stays busy and opens no menu until the app reaches `/sign-in` (Session Ended test).
 
@@ -74,11 +78,11 @@ No hover, focus or pressed look of its own, so no state matrix here: those state
 
 ## 9. Responsive
 
-| Width  | Behaviour                                                                                                                                                                                                                                                         | Source          |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 320px  | Name, theme icons, "Sign out" in one row; gutter 16px. With page links, the links take the name's place and "Sign out" is an icon (named by `aria-label` and a tooltip) below 640px, so the row fits in Polish too (spec E04; QA of the PR that added the links). | R02.11, T7, E10 |
-| 768px  | Theme words appear; gutter 24px.                                                                                                                                                                                                                                  | T7              |
-| 1440px | Bar content and column at most 980px, centred.                                                                                                                                                                                                                    | P01, R01.5      |
+| Width  | Behaviour                                                                                                                                                                                                                                                         | Source            |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| 320px  | Name, theme icons, "Sign out" in one row; gutter 16px; "Sign out" is an icon (named by `aria-label` and a tooltip) below 640px, so the row fits in Polish too. The page links are in the bottom bar, each target 56px high; the column ends above it (issue 121). | R02.11, T7, E10   |
+| 768px  | Theme words appear; gutter 24px; the page links move into the top bar, each target at least 36px high (V1), and the bottom bar goes.                                                                                                                              | T7, V1, issue 121 |
+| 1440px | Bar content and column at most 980px, centred.                                                                                                                                                                                                                    | P01, R01.5        |
 
 ## 10. API
 

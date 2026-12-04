@@ -44,7 +44,7 @@ Import everything from `@taskly/ui`. One line each; the Storybook page of each c
 | Tooltip | `Tooltip` | Every icon-only button: handle, “…”, plus. | A button with text; why something is disabled; anything the user needs to act. |
 | Empty state | `EmptyState` | No tasks yet; nothing to show in a region. | Loading (Skeleton); a failed load (ErrorState); one missing value (muted text). |
 | Error state | `ErrorState` | The task list failed to load. | A field error; a failed save (inline Alert); the future expenses line (inline). |
-| App shell | `AppShell, AppHeader` | Every signed-in page; with `current`, the top bar links Tasks and Shopping (spec E04). | Sign-in and sign-up (AuthCard); side bars or panels. |
+| App shell | `AppShell, AppHeader` | Every signed-in page; with `current`, Tasks and Shopping as tab-style links in the top bar from 640px and in a bottom bar below 640px (spec E04, #121). | Sign-in and sign-up (AuthCard); side bars or panels. |
 | Theme toggle | `ThemeToggle` | Once, in the top bar. | Following the operating system; any other on/off setting. |
 | Auth card | `AuthCard` | `/sign-in` and `/sign-up`. | Signed-in pages (AppShell); a panel inside a page (Surface). |
 | Sign-in form | `SignInForm` | The `/sign-in` page, inside AuthCard. | Creating the account; Google sign-in (after the MVP). |
@@ -71,7 +71,7 @@ Import everything from `@taskly/ui`. One line each; the Storybook page of each c
 | Shopping item row | `ShoppingItemRow` | An item of a list that is not tasks: checkbox with its name as the label, "…" with Edit and Delete; ShoppingList renders it. | A task or subtask (TaskRow). |
 | Item quick add | `ItemQuickAdd` | Adding by name alone: the shopping list; "Add purchase" under a task row. | A task with amounts (QuickAdd); changing an item (its row's Edit). |
 
-Not built on purpose (ask the product owner first): Avatar, Tabs, Toast, StatusBadge, Select, Switch, a general-purpose Dialog, a list with filters other than the task list's `TaskFilter` (decision X2), bottom navigation on phones (decisions P4, E1).
+Not built on purpose (ask the product owner first): Avatar, Tabs, Toast, StatusBadge, Select, Switch, a general-purpose Dialog, a list with filters other than the task list's `TaskFilter` (decision X2). Page navigation uses links between separate pages (decision Y1).
 
 Growing the system: a need on one screen → build it from primitives there; the same need in at least two places → propose a component; a different look for a different meaning → a variant named by meaning (`danger`), not look (`red`) (task stage 4, decision L1).
 
