@@ -53,6 +53,10 @@ PR: #124
 - [x] 2.5 Update design docs — 60886c9, 3f8fbdf
 - [x] 2.6 Archive the spec Delta into capability specs — e011621
 
+### Phase 3: Owner review fixes (2026-12-04)
+
+- [x] 3.1 Fill the place chips with a tint of their colour as in R02 — ace93e6
+
 ## Steps taken
 
 - Worktree `/var/www/taskly-worktrees/task-list-place-filter` off `origin/main` (d3d2ee9), `npm ci`; draft PR #124 opened after the plan commit.
@@ -85,3 +89,14 @@ PR: #124
 - 2026-12-03 — Storybook catalog entry for a new component page; CSS-as-text tests vs Prettier wrapping.
 - 2026-12-03 — Integration tests without Docker on a throwaway `embedded-postgres`.
 - 2026-12-03 — Custom utilities named `border-*` lose to tailwind-merge next to a colour class.
+
+## Resume 2026-12-04: chip fill (owner review)
+
+- Owner on PR #124: the place filter chips should be filled with their colour, as in the R02 prototype. This reverses X2's "no tinted fill" for the filter chip only; row `PlaceTag`s stay a dot and a name (A02).
+- R02 code: `.chip` background `color-mix(var(--c) 15%, surface)`, `.btn-chip.on` 40% with a full-colour border. Built as tokens `--place-chip-fill` (15%) and `--place-chip-fill-pressed` (40%), utilities `bg-place-fill-N` / `bg-place-fill-pressed-N` mixing with `transparent` (so the tint lies on whatever surface the chip sits on), maps `placeFillClass` / `placeFillPressedClass`. Full-colour border and the pressed frame, check and strong text unchanged.
+- New unit test: chip text ≥ 4.5:1 on both fills over `bg-page` and `bg-list` in both themes — all pass, no colour change needed.
+- Docs: spec (amendment marked, owner 2026-12-04), `POSTEP.md` (X2 change), `TaskFilter.mdx`, `.ai/design/reference.md`.
+- Verification (worktree with its own `npm ci`; the first typecheck failed because `@taskly/*` resolved to the main checkout's stale `node_modules`): format:check, lint, check:agents, test:env-scripts, typecheck pass; `npm test` 1593 tests, 100% coverage; build, audit pass; `packages/ui` check:tokens, test:storybook (1014, both themes, axe), build-storybook pass; `test:integration` on a throwaway `embedded-postgres` 16: 358 passed, 7 skipped, 0 failed.
+- Screenshots of the Task filter stories (light and dark) taken from the built Storybook for the PR.
+- `om-auto-review-pr` not run: the owner reviews PRs themselves (no review agents).
+
