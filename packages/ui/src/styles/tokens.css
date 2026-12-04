@@ -215,9 +215,11 @@
   --auth-card-max-width: 25rem; /* V2: the sign-in card is 400px wide at most */
   --nav-indicator-size: 3px; /* R02 code (.tab 3px accent line), R02.3; #121 */
   --bottom-nav-height: 3.5rem; /* R02 code (.tab on a phone, icon over label); V1; #121 */
+  --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px); /* R02 code; iOS home indicator, #121 */
   --safe-area-left: env(safe-area-inset-left, 0px); /* R02 code (--gutter-l); #121 */
   --safe-area-right: env(safe-area-inset-right, 0px); /* R02 code (--gutter-r); #121 */
+  --bottom-nav-area: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + var(--border-width));
   --layer-bar: 1; /* #121: the sticky top bar and the bottom bar over the scrolling page */
 }
 

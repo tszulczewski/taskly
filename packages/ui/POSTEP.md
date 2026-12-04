@@ -982,8 +982,8 @@ Product owner porównał aplikację z prototypem R02 i źle mu się czytały lin
 
 ### Wdrożenie
 
-- Tokeny: `--nav-indicator-size` (3 px), `--bottom-nav-height` (56 px), `--safe-area-bottom/left/right`, `--layer-bar`; w `theme.css` `h-indicator`, `h-bottom-nav`, `pb-safe-bottom`, `pl-safe-left`, `pr-safe-right`, `pb-clear-bottom-nav`, `z-bar`.
-- Kod: nowy `page-nav.tsx` (`PageNav`, `placement="top" | "bottom"`, `AppPage` przeniesiony z `app-header.tsx`), `AppHeader` (przyklejony, nazwa zawsze widoczna, linki od 640 px), `AppShell` (`isolate`, dolny pasek przy `current`, dolny odstęp kolumny), `viewport` w `packages/app/app/[lang]/layout.tsx`.
+- Tokeny: `--nav-indicator-size` (3 px), `--bottom-nav-height` (56 px), `--safe-area-top/bottom/left/right`, `--layer-bar`; w `theme.css` `h-indicator`, `h-bottom-nav`, `pt-safe-top`, `pb-safe-bottom`, `pl-safe-left`, `pr-safe-right`, `pb-clear-bottom-nav`, `z-bar`.
+- Kod: nowy `page-nav.tsx` (`PageNav`, `placement="top" | "bottom"`, `AppPage` przeniesiony z `app-header.tsx`), `AppHeader` (przyklejony, nazwa zawsze widoczna, linki od 640 px), `AppShell` (`isolate`, dolny pasek przy `current`, dolny odstęp kolumny), `viewport` na stronach z powłoką (Zadania i Zakupy).
 - `isolate` na powłoce: oba paski są nad treścią strony (`z-bar`), a menu, podpowiedzi, popovery i okna dialogowe, renderowane w portalu za powłoką, zostają nad paskami bez własnego `z-index`.
 - Storybook: historie App shell (With Pages, With Pages Polish w ramce, bo pasek jest przyklejony do dołu ekranu), strony MDX App shell, What is missing, How to choose, Spacing and layout, epiki E04, E05 i Sign in.
 - `.ai/docs/design-system.md` i `.ai/design/reference.md` (R02.11) zgodne z Y1.

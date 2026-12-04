@@ -93,7 +93,7 @@ export function AppHeader({
     (await onSignOut()) ? "sessionEnded" : "failed";
 
   return (
-    <header data-slot="app-header" className="sticky top-0 z-bar bg-page">
+    <header data-slot="app-header" className="sticky top-0 z-bar bg-page pt-safe-top">
       <div className="border-b border-divider">
         <div className="mx-auto flex max-w-content items-center justify-between gap-group px-page-gutter py-inline">
           <div className="flex min-w-0 items-center gap-between-groups self-stretch">

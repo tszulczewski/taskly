@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import "../globals.css";
 import { LocaleProvider } from "../../components/locale-provider";
 import { QueryProvider } from "../../components/query-provider";
@@ -11,14 +11,6 @@ import { getAppText, getLocale } from "../../lib/server-text";
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
-
-// `cover` lets the shell read the iPhone safe areas, so the phone bottom bar clears the home
-// indicator (#121).
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-};
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getAppText();

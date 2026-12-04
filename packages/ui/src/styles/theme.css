@@ -85,13 +85,12 @@
   --spacing-radio-dot: var(--radio-dot-size);
   --spacing-indicator: var(--nav-indicator-size);
   --spacing-bottom-nav: var(--bottom-nav-height);
+  --spacing-safe-top: var(--safe-area-top);
   --spacing-safe-bottom: var(--safe-area-bottom);
   --spacing-safe-left: var(--safe-area-left);
   --spacing-safe-right: var(--safe-area-right);
   /* The page's bottom padding on a phone: its usual space plus the bottom bar it scrolls under. */
-  --spacing-clear-bottom-nav: calc(
-    var(--space-section) + var(--bottom-nav-height) + var(--safe-area-bottom)
-  );
+  --spacing-clear-bottom-nav: calc(var(--space-section) + var(--bottom-nav-area));
 
   /* Layout */
   --max-width-content: var(--layout-content-max-width);
