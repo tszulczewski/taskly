@@ -2,7 +2,7 @@
 
 ## Highlights
 
-<!-- TODO: Highlights — auto-update-changelog leaves this blank for the human author to fill in. -->
+Taskly 0.1.1 adds a shopping list and makes the task list easier to use on phones. Keep one shopping list with quick add, add purchases straight from a task, and see which work is still waiting for something to buy. Filter the task list by place and search task titles. Every screen is now in Polish, or in English when your browser prefers it, and phones get bottom navigation.
 
 ## ✨ Features
 
