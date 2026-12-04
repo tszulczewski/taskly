@@ -158,10 +158,13 @@ describe("auth over HTTP (sign-up closed)", () => {
       expect(limited.status).toBe(429);
       expect(sessionCookie(limited)).toBeUndefined();
 
-      // X-Retry-After is rounded up, so after it the window has passed.
       const retryAfter = Number(limited.headers.get("x-retry-after"));
       expect(retryAfter).toBeGreaterThan(0);
-      await sleep(retryAfter * 1000);
+      // Better Auth uses wall time, which can gain less time than Node's timer in a VM.
+      const retryAt = Date.now() + retryAfter * 1000;
+      for (let remaining = retryAt - Date.now(); remaining > 0; remaining = retryAt - Date.now()) {
+        await sleep(remaining);
+      }
       const res = await rightSignIn();
       expect(res.status).toBe(200);
       expect(sessionCookie(res)).toBeDefined();
