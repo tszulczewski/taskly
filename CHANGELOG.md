@@ -1,3 +1,29 @@
+# 0.1.1 (2026-12-04)
+
+## Highlights
+
+<!-- TODO: Highlights — auto-update-changelog leaves this blank for the human author to fill in. -->
+
+## ✨ Features
+
+- ✨ Show "+ Add places" as a framed chip on task and subtask rows so it no longer reads as a place name (fixes #112). (#117) *(@tszulczewski)*
+- ✨ Show every screen in Polish, or in English when the browser prefers English, with correct Polish plurals (fixes #111). (#119) *(@tszulczewski)*
+- ✨ Let users keep a shopping list with quick add, add purchases from tasks and see which work still needs buying (fixes #114, #115). (#120) *(@tszulczewski)*
+- ✨ Let users filter the task list by places and search task and subtask titles (fixes #122). (#124) *(@tszulczewski)*
+- ✨ Add bottom navigation on phones and tab-style page links in the top bar (fixes #121). (#125) *(@tszulczewski)*
+
+## 📝 Specs & Documentation
+
+- 📝 Plan the shopping list epic and update the product brief and backlog. (#116) *(@tszulczewski)*
+- 📝 Specify the shopping list and purchases linked to tasks. (#118) *(@tszulczewski)*
+- 📝 Specify filtering the task list by places and searching titles. (#123) *(@tszulczewski)*
+
+## 👥 Contributors
+
+- @tszulczewski
+
+---
+
 # 0.1.0 (2026-11-26)
 
 ## Highlights
